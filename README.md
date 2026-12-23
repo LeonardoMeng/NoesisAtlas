@@ -1,9 +1,16 @@
-# NoesisAtlas
+<p align="center">
+  <img src="./assets/logo.svg" width="180" alt="NoesisAtlas Logo" />
+</p>
 
-**From curiosity to understanding. From understanding to mastery.**
+<h1 align="center">NoesisAtlas</h1>
 
-An AI-native learning and knowledge mastery workspace that transforms questions into deep understanding, actionable knowledge, and an ever-growing network of interconnected concepts.
+<p align="center">
+  <strong>Every question is a seed. Every understanding is a connection.</strong>
+</p>
 
+<p align="center">
+  An AI-native learning and knowledge mastery workspace.
+</p>
 ## Vision
 
 Knowledge is not something to simply collect. It is something to cultivate.
