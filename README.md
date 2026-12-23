@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" width="180" alt="NoesisAtlas Logo" />
+  <img src="./assets/logo.jpeg" width="180" alt="NoesisAtlas Logo" />
 </p>
 
 <h1 align="center">NoesisAtlas</h1>
