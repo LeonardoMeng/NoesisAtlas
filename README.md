@@ -11,6 +11,7 @@
 <p align="center">
   An AI-native learning and knowledge mastery workspace.
 </p>
+
 ## Vision
 
 Knowledge is not something to simply collect. It is something to cultivate.
