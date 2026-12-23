@@ -1,0 +1,15 @@
+{
+  "name": "@noesis/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noesis/core": "0.0.0",
+    "@noesis/llm": "0.0.0",
+    "@noesis/vault": "0.0.0"
+  }
+}

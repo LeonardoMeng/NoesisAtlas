@@ -1,2 +1,11 @@
 # macOS system files
 .DS_Store
+
+# Node / TypeScript
+node_modules/
+dist/
+*.tsbuildinfo
+
+# npm cache used in this workspace
+.npm-cache/
+.noesis-vault/

@@ -111,6 +111,39 @@ NoesisAtlas is in its early design and development stage.
 
 The architecture, implementation, and learning workflows will evolve alongside the project.
 
+## Getting Started (Early Development)
+
+Requires Node.js 22+.
+
+```bash
+npm install
+npm test           # unit tests in every package
+npm run typecheck  # type-check every workspace package
+npm run dev        # multi-turn REPL; scripted model unless OPENAI_API_KEY is set
+```
+
+To use the real Responses API:
+
+```bash
+OPENAI_API_KEY=sk-... NOESIS_MODEL=gpt-4.1-mini npm run dev
+# optional: NOESIS_BASE_URL=https://api.openai.com/v1
+```
+
+Without a key, the CLI falls back to `ScriptedModelProvider` and makes no network call.
+In the REPL, `/exit` or Ctrl+D quits and Ctrl+C cancels the current turn. Session history
+is appended to `.noesis-vault/.noesis/users/me/sessions/default.jsonl` in the directory
+where npm was invoked, and loaded again on the next start. Override with
+`NOESIS_VAULT=...` and `NOESIS_SESSION=...`.
+See [the latest walkthrough](docs/learning/06-vault-session-log-codex-comparison.md)
+for the current vertical slice and how it compares with Codex.
+
+## Design Notes
+
+- [Architecture](docs/ARCHITECTURE.md) — the file-first learning agent, its core boundary, data model and milestones
+- [Nexus reuse checklist](docs/NEXUS-REUSE.md) — what is worth carrying over from the Nexus editor
+- [Architecture decision records](docs/adr/) — Vault vs Sync, TypeScript core boundary, evidence & proposals, thin loop
+- [Learning notes](docs/learning/README.md) — Codex excerpts and the first loop walkthrough
+
 ## Philosophy
 
 > Every question is a seed.
