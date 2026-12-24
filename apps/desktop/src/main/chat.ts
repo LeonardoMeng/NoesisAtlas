@@ -11,10 +11,10 @@ import {
   type SessionEvent,
   type Vault,
 } from "@noesis/core";
-import type { ChatSummary, ChatUpdate, TurnOutcome } from "@noesis/ui/chat/client";
+import type { ChatSummary, ChatUpdate, PendingEdit, TurnOutcome } from "@noesis/ui/chat/client";
 import type { VaultNotes } from "@noesis/ui/notes/vault-notes";
 import type { Model } from "./model";
-import { createNoteTools, NOTE_RULES } from "./note-tools";
+import { createProposeTool, createReadTools, NOTE_RULES } from "./note-tools";
 
 const TITLE_CHARS = 60;
 
@@ -33,6 +33,8 @@ export class Chat {
   private readonly sessions: SessionLog;
   private readonly evidence: EvidenceLog;
   private running: AbortController | null = null;
+  /** The edit the running turn waits on. */
+  private pending: { id: string; decide: (accepted: boolean) => void } | null = null;
 
   constructor(options: ChatOptions) {
     this.options = options;
@@ -73,6 +75,27 @@ export class Chat {
 
   stop(): void {
     this.running?.abort();
+    this.pending?.decide(false);
+  }
+
+  decideEdit(id: string, accepted: boolean): void {
+    if (this.pending?.id === id) {
+      this.pending.decide(accepted);
+    }
+  }
+
+  private async ask(chatId: string, edit: PendingEdit): Promise<boolean> {
+    if (this.running?.signal.aborted) {
+      return false;
+    }
+    try {
+      return await new Promise<boolean>((decide) => {
+        this.pending = { id: edit.id, decide };
+        this.options.onUpdate(chatId, { type: "edit_proposed", edit });
+      });
+    } finally {
+      this.pending = null;
+    }
   }
 
   async send(chatId: string, text: string): Promise<TurnOutcome> {
@@ -91,9 +114,16 @@ export class Chat {
       const session = await this.sessions.load(chatId);
       const points = await this.points();
       const tools = new ToolRegistry();
-      for (const tool of createNoteTools(notes)) {
+      for (const tool of createReadTools(notes)) {
         tools.register(tool);
       }
+      tools.register(
+        createProposeTool({
+          notes,
+          vault: this.options.vault,
+          ask: (edit) => this.ask(chatId, edit),
+        }),
+      );
       // Evidence must refer to a point, so without points the tool cannot succeed.
       if (points.length > 0) {
         tools.register(
@@ -133,7 +163,7 @@ export class Chat {
   }
 }
 
-/** A vault that can be written only under `.noesis`, so a chat never changes a note. */
+/** A vault that can be written only under `.noesis`, so keeping records never changes a note. */
 export function learningRecordsOnly(vault: Vault): Vault {
   const check = (path: string): void => {
     if (!path.startsWith(".noesis/")) {

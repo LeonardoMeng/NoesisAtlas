@@ -49,6 +49,17 @@ export async function* runTurn({
     await onSessionEvent?.(event);
   };
 
+  // The app may have closed during a tool call.
+  for (const call of unansweredCalls(session.events)) {
+    await appendEvent({
+      type: "tool_result",
+      toolCallId: call.id,
+      toolName: call.name,
+      content: "Interrupted: the app closed before this finished",
+      isError: true,
+    });
+  }
+
   await appendEvent({ type: "user_message", content: userInput });
   yield { type: "turn_started" };
 
@@ -136,6 +147,15 @@ export async function* runTurn({
 
   throwIfAborted(signal);
   throw new Error(`Turn exceeded maxSteps (${maxSteps})`);
+}
+
+function unansweredCalls(events: readonly SessionEvent[]): ToolCall[] {
+  const answered = new Set(
+    events.flatMap((event) => (event.type === "tool_result" ? [event.toolCallId] : [])),
+  );
+  return events
+    .flatMap((event) => (event.type === "assistant_message" ? (event.toolCalls ?? []) : []))
+    .filter((call) => !answered.has(call.id));
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {

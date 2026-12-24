@@ -2634,6 +2634,70 @@ body.is-resizing {
   opacity: 0.5;
 }
 
+/* A note edit waiting for an answer. */
+.editcard {
+  padding: 12px 14px;
+  border: 1px solid var(--nb-color-border-strong);
+  border-radius: var(--nb-radius-md);
+  font-size: var(--nb-font-ui);
+}
+
+.editcard__note {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.editcard footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editcard .editcard__accept {
+  border-color: var(--nb-color-accent);
+  color: var(--nb-color-accent);
+}
+
+.notediff {
+  margin: 10px 0;
+  max-height: 360px;
+  overflow: auto;
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-color-code-bg);
+  font-family: var(--nb-font-mono);
+  font-size: var(--nb-font-small);
+  line-height: 1.6;
+  color: var(--nb-color-text);
+  cursor: text;
+  user-select: text;
+}
+
+.notediff__line {
+  display: flex;
+  gap: 8px;
+  min-height: 1.6em;
+  padding: 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notediff__sign {
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.notediff__line.is-same {
+  color: var(--nb-color-text-muted);
+}
+
+.notediff__line.is-added {
+  background: color-mix(in srgb, var(--nb-color-syntax-string) 14%, transparent);
+}
+
+.notediff__line.is-removed {
+  background: color-mix(in srgb, var(--nb-color-danger) 12%, transparent);
+}
+
 /* Markdown in replies. */
 .chatmd > :first-child {
   margin-top: 0;

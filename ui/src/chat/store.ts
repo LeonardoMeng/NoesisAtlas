@@ -1,6 +1,6 @@
 import type { Point, SessionEvent } from '@noesis/core'
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { ChatClient, ChatSummary, TurnOutcome } from './client'
+import type { ChatClient, ChatSummary, PendingEdit, TurnOutcome } from './client'
 
 export interface ChatState {
   /** Null when no model is configured; undefined until we know. */
@@ -12,6 +12,8 @@ export interface ChatState {
   /** The chat whose turn is running, and the reply it has streamed so far. */
   busyId: string | null
   streaming: string
+  /** What the running turn wants to change in a note. */
+  edit: PendingEdit | null
   /** How this chat's last turn ended, when it did not complete. */
   interrupted: Exclude<TurnOutcome, { status: 'completed' }> | null
   error: string | null
@@ -22,6 +24,7 @@ export interface ChatState {
   openChat: (chatId: string) => Promise<void>
   send: (text: string) => Promise<void>
   stop: () => void
+  decideEdit: (accepted: boolean) => void
   addPoint: (title: string) => Promise<void>
 }
 
@@ -48,10 +51,13 @@ export function createChatStore(client: ChatClient): ChatStore {
       points: [],
       busyId: null,
       streaming: '',
+      edit: null,
       ...emptyChat(),
 
       reload: async () => {
         set(emptyChat())
+        // After a page reload, a turn may still wait for an answer nobody can give.
+        await client.stop()
         set({ model: await client.model() })
         await refresh()
       },
@@ -79,12 +85,19 @@ export function createChatStore(client: ChatClient): ChatStore {
         const outcome = await client
           .send(chatId, text.trim())
           .catch((error): TurnOutcome => ({ status: 'failed', message: messageOf(error) }))
-        set({ busyId: null })
+        set({ busyId: null, edit: null })
         if (get().chatId === chatId && outcome.status !== 'completed') set({ interrupted: outcome })
         await refresh()
       },
 
       stop: () => void client.stop(),
+
+      decideEdit: (accepted) => {
+        const { edit } = get()
+        if (!edit) return
+        set({ edit: null })
+        void client.decideEdit(edit.id, accepted)
+      },
 
       addPoint: async (title) => {
         try {
@@ -101,6 +114,10 @@ export function createChatStore(client: ChatClient): ChatStore {
     const { busyId, streaming, events } = store.getState()
     if (update.type === 'text_delta') {
       if (busyId === chatId) store.setState({ streaming: streaming + update.text })
+      return
+    }
+    if (update.type === 'edit_proposed') {
+      if (busyId === chatId) store.setState({ edit: update.edit })
       return
     }
     // The stored message replaces the text that was streaming.

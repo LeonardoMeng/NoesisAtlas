@@ -6,6 +6,7 @@ import { findPage } from '../notes'
 import { useApp } from '../store-context'
 import { useChat } from './context'
 import { createMessageRenderer, inCodeBlock } from './markdown'
+import { NoteDiff } from './NoteDiff'
 
 const COPIED_MS = 1500
 
@@ -65,7 +66,20 @@ type ToolResult = Extract<SessionEvent, { type: 'tool_result' }>
 function ToolRow({ call, result }: { call: ToolCall | undefined; result: ToolResult }): JSX.Element {
   const t = useT()
   const points = useChat((state) => state.points)
+  const pages = useApp((state) => state.pages)
   const args = (call?.arguments ?? {}) as Record<string, unknown>
+
+  if (result.toolName === 'propose_note_edit') {
+    const path = String(args.path)
+    const title = findPage(pages, path)?.title ?? path
+    return (
+      <details className="chatview__tool">
+        <summary>{t(result.isError ? 'chat.editNotWritten' : 'chat.editWritten', { title })}</summary>
+        {result.isError && <p>{result.content}</p>}
+        <NoteDiff oldText={String(args.old_text ?? '')} newText={String(args.new_text ?? '')} />
+      </details>
+    )
+  }
 
   let label = t('chat.tool', { name: result.toolName })
   if (result.toolName === 'record_evidence' && !result.isError) {
@@ -84,6 +98,34 @@ function ToolRow({ call, result }: { call: ToolCall | undefined; result: ToolRes
   )
 }
 
+function EditCard(): JSX.Element | null {
+  const t = useT()
+  const openPage = useApp((state) => state.openPage)
+  const edit = useChat((state) => state.edit)
+  const decideEdit = useChat((state) => state.decideEdit)
+  if (!edit) return null
+  return (
+    <section className="editcard">
+      <header>
+        {t('chat.editProposed')}{' '}
+        <button className="editcard__note" type="button" onClick={() => void openPage(edit.relPath)}>
+          {edit.title}
+        </button>
+        {!edit.oldText && ` · ${t('chat.editAtEnd')}`}
+      </header>
+      <NoteDiff oldText={edit.oldText} newText={edit.newText} />
+      <footer>
+        <button className="doc-empty__btn" type="button" onClick={() => decideEdit(false)}>
+          {t('chat.editDecline')}
+        </button>
+        <button className="doc-empty__btn editcard__accept" type="button" onClick={() => decideEdit(true)}>
+          {t('chat.editAccept')}
+        </button>
+      </footer>
+    </section>
+  )
+}
+
 export function ChatView(): JSX.Element {
   const t = useT()
   const root = useApp((state) => state.root)
@@ -95,6 +137,7 @@ export function ChatView(): JSX.Element {
   const events = useChat((state) => state.events)
   const busyId = useChat((state) => state.busyId)
   const streaming = useChat((state) => state.streaming)
+  const waiting = useChat((state) => state.edit !== null)
   const interrupted = useChat((state) => state.interrupted)
   const error = useChat((state) => state.error)
   const send = useChat((state) => state.send)
@@ -129,7 +172,7 @@ export function ChatView(): JSX.Element {
 
   useEffect(() => {
     if (following.current) logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
-  }, [events, partial, interrupted])
+  }, [events, partial, interrupted, waiting])
 
   const submit = (): void => {
     if (!ready || busyId || !draft.trim()) return
@@ -175,7 +218,8 @@ export function ChatView(): JSX.Element {
             return event.content && <Message key={event.id} from="assistant" text={event.content} render={render} />
           })}
           {partial && <Message from="assistant" text={partial} render={render} />}
-          {busy && !partial && <div className="chatview__notice">{t('chat.thinking')}</div>}
+          {busy && <EditCard />}
+          {busy && !partial && !waiting && <div className="chatview__notice">{t('chat.thinking')}</div>}
           {interrupted?.status === 'stopped' && <div className="chatview__notice">{t('chat.stopped')}</div>}
           {interrupted?.status === 'failed' && (
             <div className="chatview__notice is-error">{t('chat.failed', { message: interrupted.message })}</div>

@@ -1,4 +1,5 @@
 import type { Point, SessionEvent } from '@noesis/core'
+import type { NoteEditProposal } from '../notes/note-edit'
 
 export interface ChatSummary {
   id: string
@@ -7,10 +8,18 @@ export interface ChatSummary {
   updatedAt: string
 }
 
+/** An edit the turn waits on until `decideEdit`. */
+export interface PendingEdit extends NoteEditProposal {
+  /** The page the edit is for, as the UI addresses it. */
+  relPath: string
+  title: string
+}
+
 /** What happens during a turn. `event` is what the session log stores. */
 export type ChatUpdate =
   | { type: 'text_delta'; text: string }
   | { type: 'event'; event: SessionEvent }
+  | { type: 'edit_proposed'; edit: PendingEdit }
 
 /** A value, not an exception: error classes do not survive Electron IPC. */
 export type TurnOutcome = { status: 'completed' | 'stopped' } | { status: 'failed'; message: string }
@@ -26,6 +35,8 @@ export interface ChatClient {
   /** Runs one turn. Its updates arrive through `subscribe` before this resolves. */
   send(chatId: string, text: string): Promise<TurnOutcome>
   stop(): Promise<void>
+  /** The learner's answer to a proposed edit. The note is written only on true. */
+  decideEdit(id: string, accepted: boolean): Promise<void>
   subscribe(callback: (chatId: string, update: ChatUpdate) => void): () => void
 
   points: {

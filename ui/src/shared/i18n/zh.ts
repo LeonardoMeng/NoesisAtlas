@@ -166,6 +166,12 @@ export const zh = {
   'chat.failed': '这一轮出错了：{message}',
   'chat.tool': '工具：{name}',
   'chat.evidence': '已记录 evidence · {point} · {layer} · {outcome}',
+  'chat.editProposed': '老师想修改笔记',
+  'chat.editAtEnd': '加在末尾',
+  'chat.editAccept': '写入笔记',
+  'chat.editDecline': '不写',
+  'chat.editWritten': '已写入笔记 · {title}',
+  'chat.editNotWritten': '没有写入笔记 · {title}',
   'chat.noModel': '还没有配置模型。请设置 OPENAI_API_KEY 后重新启动应用。',
   'chat.noWorkspace': '请先打开笔记文件夹，对话会和它存在一起。',
 

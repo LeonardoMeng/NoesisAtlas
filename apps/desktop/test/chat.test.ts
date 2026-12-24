@@ -5,7 +5,7 @@ import type { ModelEvent, ModelProvider, ModelRequest } from "@noesis/core";
 import type { ChatUpdate } from "@noesis/ui/chat/client";
 import { createVaultNotes } from "@noesis/ui/notes/vault-notes";
 import { NodeLocalVault } from "@noesis/vault";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Chat, learningRecordsOnly } from "../src/main/chat";
 
 let root: string;
@@ -93,11 +93,64 @@ it("lets the tutor find and read notes without changing them", async () => {
   );
 });
 
+const edit = callTool("propose_note_edit", {
+  path: "Attention.md",
+  old_text: "Query asks, key answers.",
+  new_text: "Query asks, key answers, value costs $1 and $& more.",
+});
+const note = () => readFile(join(root, "Attention.md"), "utf8");
+
+/** Runs a turn that proposes an edit, and acts once it is shown. */
+async function propose(act: (chat: Chat, id: string) => void | Promise<void>) {
+  const chat = makeChat(edit, say("Done."));
+  const turn = chat.send("one", "Add the value");
+  const shown = await vi.waitFor(() => {
+    const update = updates.find(({ type }) => type === "edit_proposed");
+    if (update?.type !== "edit_proposed") throw new Error("not proposed yet");
+    return update.edit;
+  });
+  expect(await note()).toBe(NOTE);
+  await act(chat, shown.id);
+  const outcome = await turn;
+  const result = updates.findLast(
+    (update) => update.type === "event" && update.event.type === "tool_result",
+  );
+  return { outcome, result: result?.type === "event" ? result.event : null };
+}
+
+it("writes a proposed edit once the learner accepts it", async () => {
+  const { result } = await propose((chat, id) => {
+    chat.decideEdit("another-id", true);
+    chat.decideEdit(id, true);
+  });
+  expect(await note()).toBe("# QKV\n\nQuery asks, key answers, value costs $1 and $& more.");
+  expect(result).toMatchObject({ isError: false, content: expect.stringContaining("Written to") });
+});
+
+it("writes nothing when the learner declines or stops", async () => {
+  const declined = await propose((chat, id) => chat.decideEdit(id, false));
+  expect(declined.outcome).toEqual({ status: "completed" });
+  expect(declined.result).toMatchObject({ isError: true });
+  updates = [];
+  const stopped = await propose((chat) => chat.stop());
+  expect(stopped.outcome).toEqual({ status: "stopped" });
+  expect(await note()).toBe(NOTE);
+});
+
+it("does not overwrite a note that changed after the proposal", async () => {
+  const { result } = await propose(async (chat, id) => {
+    await writeFile(join(root, "Attention.md"), `${NOTE}\nMine.`);
+    chat.decideEdit(id, true);
+  });
+  expect(await note()).toBe(`${NOTE}\nMine.`);
+  expect(result).toMatchObject({ isError: true, content: expect.stringContaining("changed") });
+});
+
 it("offers record_evidence only once there is a knowledge point", async () => {
   const chat = makeChat(say("Hi"), say("Hi"));
   const offered = (index: number) => requests[index]?.tools.map((tool) => tool.name);
   await chat.send("one", "Hello");
-  expect(offered(0)).toEqual(["search_notes", "read_note"]);
+  expect(offered(0)).toEqual(["search_notes", "read_note", "propose_note_edit"]);
   await chat.createPoint("QKV");
   await chat.send("one", "Hello again");
   expect(offered(1)).toContain("record_evidence");

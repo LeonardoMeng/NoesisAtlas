@@ -78,6 +78,20 @@ function echoCall(id = "call_echo_1", text = "hello"): ToolCall {
 }
 
 describe("runTurn", () => {
+  it("answers a tool call that an earlier run left open", async () => {
+    const session = makeSession();
+    session.append({ type: "user_message", content: "Hi" });
+    session.append({ type: "assistant_message", content: "", toolCalls: [echoCall()] });
+    const model = recordedModel([[{ type: "completed" }]]);
+    await collect(runTurn({ model, session, userInput: "Still there?", instructions }));
+    expect(model.requests[0]?.messages.map((message) => message.role)).toEqual([
+      "user",
+      "assistant",
+      "tool",
+      "user",
+    ]);
+  });
+
   it("turns model text deltas into CoreEvents and appends canonical events", async () => {
     const session = makeSession();
     const events = await collect(

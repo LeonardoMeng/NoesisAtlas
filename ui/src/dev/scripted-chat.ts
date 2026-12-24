@@ -26,6 +26,7 @@ export function createScriptedChat(reply: string, delayMs = 15): ChatClient {
     stop: async () => {
       stopped = true
     },
+    decideEdit: async () => {},
     subscribe: (callback) => {
       listeners.add(callback)
       return () => listeners.delete(callback)

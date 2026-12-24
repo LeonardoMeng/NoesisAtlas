@@ -182,6 +182,12 @@ export const en = {
   'chat.failed': 'This turn failed: {message}',
   'chat.tool': 'Tool: {name}',
   'chat.evidence': 'Evidence recorded · {point} · {layer} · {outcome}',
+  'chat.editProposed': 'The tutor wants to change',
+  'chat.editAtEnd': 'added at the end',
+  'chat.editAccept': 'Write to note',
+  'chat.editDecline': "Don't write",
+  'chat.editWritten': 'Written to note · {title}',
+  'chat.editNotWritten': 'Not written to note · {title}',
   'chat.noModel': 'No model is configured. Set OPENAI_API_KEY and start the app again.',
   'chat.noWorkspace': 'Open a notes folder first; chats are kept with it.',
 

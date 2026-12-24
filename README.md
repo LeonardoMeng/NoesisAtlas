@@ -121,7 +121,7 @@ npm test           # unit tests in every package
 npm run typecheck  # type-check every workspace package
 npm run dev        # multi-turn REPL; scripted model unless OPENAI_API_KEY is set
 npm run dev:ui     # read-only notes UI in the browser, on the test notes in ui/fixtures
-npm run dev:desktop  # desktop app; opens a notes folder read-only
+npm run dev:desktop  # desktop app; notes change only through edits you accept in Chat
 ```
 
 To use the real Responses API:

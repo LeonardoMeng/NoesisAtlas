@@ -92,7 +92,8 @@ function requireChat(): Chat {
   return chat;
 }
 
-// No channel can change a note. Chat writes its own records, under `.noesis`.
+// Only chat:decideEdit can change a note: it accepts the edit shown to the learner.
+// Everything else chat writes is its own records, under `.noesis`.
 function registerIpc(): void {
   ipcMain.handle("workspace:current", () => workspace?.info ?? null);
   ipcMain.handle("workspace:choose", chooseWorkspace);
@@ -107,6 +108,9 @@ function registerIpc(): void {
     requireChat().send(chatId, text),
   );
   ipcMain.handle("chat:stop", () => chat?.stop());
+  ipcMain.handle("chat:decideEdit", (_event, id: string, accepted: boolean) =>
+    chat?.decideEdit(id, accepted === true),
+  );
   ipcMain.handle("points:list", () => chat?.points() ?? []);
   ipcMain.handle("points:create", (_event, title: string) => requireChat().createPoint(title));
 

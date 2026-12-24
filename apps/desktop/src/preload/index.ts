@@ -27,6 +27,7 @@ const bridge: NoesisBridge = {
     open: (chatId) => ipcRenderer.invoke("chat:open", chatId),
     send: (chatId, text) => ipcRenderer.invoke("chat:send", chatId, text),
     stop: () => ipcRenderer.invoke("chat:stop"),
+    decideEdit: (id, accepted) => ipcRenderer.invoke("chat:decideEdit", id, accepted),
     subscribe: (callback) =>
       subscribe<{ chatId: string; update: ChatUpdate }>("chat:update", ({ chatId, update }) =>
         callback(chatId, update),
