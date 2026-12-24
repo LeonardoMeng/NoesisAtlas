@@ -1,6 +1,6 @@
-# ADR-0003：Evidence 是唯一事实，mastery 派生，写入走 proposal
+# ADR-0003：Evidence 是唯一事实，mastery 派生；evidence 自动入库，其他写入走 proposal
 
-状态：Accepted · 2026-12-23
+状态：Accepted · 2026-12-23（2026-12-24 修订：evidence 由「用户确认后追加」改为「校验后自动入库」）
 
 ## 背景
 
@@ -11,20 +11,23 @@
 1. **唯一 canonical 的 evidence 流。** 不再有并列的「learner 掌握度」和「study cell」两套模型。chat、quiz、外部 harness 都写同一种 evidence。
 2. **Evidence 只追加，按设备分文件**：`users/me/devices/<device-id>/evidence.jsonl`。合并时按事件 id 去重，派生结果重新计算，因此多设备同步不需要合并 mastery。
 3. **mastery / due / weak points 都是纯函数派生**，不落盘（缓存可丢弃、不进 git）。
-4. **模型不写分数**：模型报告它观察到的 outcome / hint level / misconception；core 可以把它包装成 proposal，用户确认后追加 evidence。
-5. **对笔记、知识点、evidence 的修改一律通过 proposal**：
+4. **模型不写分数**：模型报告它观察到的 outcome / hint level / misconception。core 校验通过后直接追加 evidence，不需要用户确认。校验至少包括：引用的原话出现在用户这次的消息里、知识点存在、没有重复提交。
+5. **对笔记、知识点的修改一律通过 proposal**：
    ```
    Proposal { id, kind, baseRevision, preview, payload, status }
    status: pending | accepted | rejected | superseded
    ```
    模型没有直接写文件的工具；接受时校验 `baseRevision` 防覆盖。
 6. 会话 transcript 自动落盘，不算知识状态写入。
+7. **Evidence 入库后不修改、不删除。** 撤销或异议以追加记录的方式表达，指向原记录的 id；派生 mastery 时一并计算。以后由管理界面提供这些操作，v1 先不做。
 
 ## 后果
 
 - 任何「这个学员会什么」都能用同一份 evidence 解释 / 回放。
 - 换 mastery 公式不用改历史数据。
 - 测试可以只构造 evidence 来验证派生逻辑。
+- 学习过程不会被 evidence 的确认打断。
+- 代价：core 只能核对原话，查不出层、outcome、hint level 判断得对不对；判断错的记录会先影响 mastery，直到被撤销。
 - 代价：要写去重 / 重算逻辑、UI 要解释「为什么掌握度是 0.3」；v1 可以先只保留少量字段。
 
 ## 考虑过的替代方案
@@ -32,4 +35,5 @@
 - **直接存 mastery 数值**：被拒。同步冲突，公式不可改，无法解释。
 - **让模型直接给 0–5 分**：被拒。不可靠，无法审计。
 - **agent 直接改文件**：被拒。容易误改、难回滚；改为 proposal。
+- **evidence 也要用户确认**（本 ADR 的原方案）：2026-12-24 改为自动入库，之后用管理界面处理。
 - **两套并行状态（learner + study）**：被拒。Nexus 的教训：同一个问题会有两个答案。

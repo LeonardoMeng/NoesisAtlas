@@ -16,7 +16,7 @@ v1 的主界面是 Chat，不是编辑器。
 - 单用户、多设备；所有数据都在用户自己的 vault 里。
 - Chat-first 的学习会话：读 vault 上下文，追问 / 讲解 / 出题 / 结束。
 - 只有一份 canonical 的 evidence 流；掌握度、到期复习等全部由它派生。
-- 对笔记和知识状态的**所有修改都走「提议 → 用户确认」**。
+- 对笔记和知识点的**所有修改都走「提议 → 用户确认」**；evidence 由 core 校验后自动入库。
 - 一个纯 TypeScript 的 core，被桌面 UI、移动端 UI、MCP 外部 harness 复用。
 - 先在桌面跑通；移动端用同一个 core（Capacitor 的 WebView）。
 
@@ -39,7 +39,7 @@ v1 的主界面是 Chat，不是编辑器。
 | v1 入口 | **Chat 对话导师** | 先把学习会话跑通，编辑器后补 |
 | 模型 | **OpenAI Responses API 先行** | 内部 `ModelProvider` 接口，后续再加别的 |
 | 存储 | **本地文件夹 vault 先行**；git / Google Drive 以后做 | `Vault` 和 `SyncBackend` 是两个接口 |
-| 写入 | **提议 → 用户确认 → 应用** | agent 没有直接写文件的工具 |
+| 写入 | 笔记、知识点：**提议 → 用户确认 → 应用**；evidence：**校验后自动入库** | agent 没有直接写文件的工具 |
 | 学习状态 | **新 schema**；evidence 是唯一事实，mastery 派生 | 复用 notes 格式与教学 skill，不带旧状态包袱 |
 | 验证 | **外部 harness（Claude Code / Codex）+ 自写薄 loop** | 同一套工具与协议，两条运行时 |
 | 用户 | 单用户、多设备 | `users/me/` 就够 |
@@ -153,7 +153,7 @@ NoesisAtlas/
 | 面 | 调用方 | 用法 |
 |---|---|---|
 | `window.noesis` + 事件 | 自己的 UI | Electron preload / IPC；Capacitor 插件 |
-| MCP（`packages/mcp`） | Claude Code / Codex 等 | 暴露同一套工具（read / propose），JSON-RPC over stdio / localhost |
+| MCP（`packages/mcp`） | Claude Code / Codex 等 | 暴露同一套工具（read / propose / record），JSON-RPC over stdio / localhost |
 | CLI（`packages/cli`） | 调试 / fixture | 读 vault、起一次会话、看 state |
 | TypeScript SDK（以后） | 其他 Node / Web 程序 | 直接 import `packages/core` |
 
@@ -244,9 +244,10 @@ export interface SyncBackend {
 用户消息
   → 组装 context：教学 skill + 学习状态摘要 + 相关笔记 / 当前选区 + 检索
   → ModelProvider.stream(request)                       （SSE，语义事件）
-  → 模型返回 tool calls（只读）+ 最终文本 + proposals
+  → 模型返回 tool calls（只读 / 记录 evidence）+ 最终文本 + proposals
+  → core 校验 evidence，通过就直接追加
   → 用户确认 proposal
-  → core 应用：写笔记 / 写 point / 追加 evidence
+  → core 应用：写笔记 / 写 point
   → UI 用 CoreEvent 重绘
 ```
 
@@ -255,9 +256,10 @@ export interface SyncBackend {
 ### 8.2 v1 工具（草稿，名字未定）
 
 - 只读：`search_notes`、`read_note`、`get_learning_context`、`list_due`。
-- 提议：`propose_note_edit`（带 diff / baseRevision）、`propose_point`、`propose_evidence`、`propose_questions`。
+- 提议：`propose_note_edit`（带 diff / baseRevision）、`propose_point`、`propose_questions`。
+- 记录：`record_evidence`（core 校验后直接追加，不需要确认）。
 
-**模型没有 `write_note` / `edit_note` 这类直接写工具。** 对外部 harness 也一样：它只能用 `packages/mcp` 暴露的 read / propose 工具，不拿它的文件写工具直接改真实 vault（验证时用 scratch vault 例外）。
+**模型没有 `write_note` / `edit_note` 这类直接写工具。** 对外部 harness 也一样：它只能用 `packages/mcp` 暴露的 read / propose / record 工具，不拿它的文件写工具直接改真实 vault（验证时用 scratch vault 例外）。
 
 ### 8.3 Proposals
 
@@ -267,7 +269,7 @@ status: pending | accepted | rejected | superseded
 ```
 
 - 接受时用 `baseRevision` 做 precondition；如果文件已变，拒绝并要求重新提议。
-- 会话 transcript 自动记，不算「知识状态写入」；对笔记 / 知识点 / evidence 的修改都走 proposal。
+- 会话 transcript 自动记，不算「知识状态写入」；对笔记 / 知识点的修改都走 proposal；evidence 自动入库，只追加、不修改（见 ADR-0003）。
 - 这是 Nexus 里做对的事，保留。
 
 ### 8.4 薄 loop 与外部 harness
@@ -313,7 +315,7 @@ status: pending | accepted | rejected | superseded
 - 模型能看到什么由 context 组装决定：默认只发相关笔记片段，不整库发送。
 - agent 不能直接写文件；proposal 展示 diff，用户确认后才 apply；`baseRevision` 防止覆盖并发修改。
 - API key / token 只进 OS 的 secret store，不进 vault，不进日志。
-- MCP server（以后）沿用 Nexus 的经验：只监听 127.0.0.1、每请求 bearer token、拒绝带 `Origin` 头的请求。工具默认只读，写操作只能生成 proposal。
+- MCP server（以后）沿用 Nexus 的经验：只监听 127.0.0.1、每请求 bearer token、拒绝带 `Origin` 头的请求。工具默认只读，写操作只能生成 proposal，或经 core 校验后追加 evidence。
 - 所有路径访问相对 vault 根并做规范化；拒绝 `..` / 越界符号链接。
 - 渲染模型输出 / Markdown 时做 sanitization（WebView 的 XSS 风险高于原生的纯文本渲染）。
 
@@ -323,7 +325,7 @@ status: pending | accepted | rejected | superseded
 |---|---|---|
 | M0 | 本文档 + ADR + evidence schema 草案 | 决策可被引用；有明确 v1 边界 |
 | M1 | `packages/core` 骨架 + `Vault` interface + `MemoryVault` + mastery 纯函数 | vitest 全绿；core 无平台 import |
-| M2 | Session / Turn / 事件；tool registry；proposal 语义；mock provider 的 loop | 脚本化模型能跑通一轮「提问 → propose → 接受 → evidence」 |
+| M2 | Session / Turn / 事件；tool registry；proposal 语义；mock provider 的 loop | 脚本化模型能跑通一轮「提问 → 作答 → 校验 → evidence 入库」 |
 | M3 | Electron 桌面 shell + Chat UI + `NodeLocalVault` + 只读笔记视图 | 能打开一个 notes 文件夹并对话 |
 | M4 | OpenAI Responses API（SSE）+ 重试 / 超时 / 取消 | 真实模型可完成一轮会话，产出 proposal |
 | M5 | `packages/mcp` + `skills/`（沿用 nexus-learn 的思路） | Claude Code 用同一套工具完成一次学习会话，写入同一份 evidence |
@@ -331,7 +333,7 @@ status: pending | accepted | rejected | superseded
 
 M0 之后不一定严格按顺序；M5 可以在 M4 之前（外部 harness 恰好是验证协议的最快方式）。
 
-**v1 的完成定义**：打开任意 notes 文件夹，就一个主题聊完一轮；它读到了相关笔记，问了问题，结尾给出可审阅的 evidence / note-edit proposals；接受后写入 vault；下次打开还能看到薄弱点与到期复习。除模型调用外全部离线。
+**v1 的完成定义**：打开任意 notes 文件夹，就一个主题聊完一轮；它读到了相关笔记，问了问题，过程中 evidence 自动入库，结尾给出可审阅的 note-edit proposals，接受后写入 vault；下次打开还能看到薄弱点与到期复习。除模型调用外全部离线。
 
 ## 14. 还没定的事
 
@@ -349,6 +351,6 @@ M0 之后不一定严格按顺序；M5 可以在 M4 之前（外部 harness 恰�
 - [Nexus 复用清单](./NEXUS-REUSE.md)
 - [ADR-0001：Vault 与 SyncBackend 分开](./adr/0001-vault-and-sync.md)
 - [ADR-0002（superseded）：Rust core、Tauri UI 与 UniFFI 的边界](./adr/0002-core-and-platform-boundary.md)
-- [ADR-0003：Evidence 是唯一事实，mastery 派生，写入走 proposal](./adr/0003-evidence-and-proposals.md)
+- [ADR-0003：Evidence 是唯一事实，mastery 派生；evidence 自动入库，其他写入走 proposal](./adr/0003-evidence-and-proposals.md)
 - [ADR-0004：自写薄 loop，同时用外部 harness 验证](./adr/0004-thin-loop-and-external-harness.md)
 - [ADR-0005：改用 TypeScript core、Electron 桌面与 Capacitor 移动壳](./adr/0005-typescript-core.md)
