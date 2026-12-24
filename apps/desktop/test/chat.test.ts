@@ -188,13 +188,51 @@ it("tells the tutor about misconceptions seen on any device", async () => {
   expect(requests[1]?.instructions).not.toContain("ev_other");
 });
 
-it("offers record_evidence only once there is a knowledge point", async () => {
+it("lets the tutor read the record as Home shows it, without what was retracted", async () => {
+  const read = callTool("get_learning_context", { pointId: "qkv" });
+  const chat = makeChat(read, say("Hi"), read, say("Hi"));
+  await chat.createPoint("QKV");
+  const record = {
+    id: "ev_1",
+    schemaVersion: 1,
+    pointId: "qkv",
+    layer: "L3",
+    question: "Why scale?",
+    quotes: ["to sum to one"],
+    outcome: "incorrect",
+    reason: "That is softmax.",
+    hint: "none",
+    misconception: "Scaling makes the weights sum to 1",
+    at: new Date().toISOString(),
+    sessionId: "s",
+    answerEventId: "e",
+    source: "chat",
+  };
+  const path = ".noesis/users/me/devices/other-device/evidence.jsonl";
+  await vault.write(path, new TextEncoder().encode(`${JSON.stringify(record)}\n`));
+  const result = (index: number) =>
+    requests[index]?.messages.findLast((message) => message.role === "tool")?.content;
+
+  await chat.send("one", "Explain attention");
+  expect(result(1)).toContain("L3 mechanism: learning, 0%");
+  expect(result(1)).toContain("ev_1 (L3,");
+  expect((await chat.mastery())[0]?.layers[2]?.status).toBe("learning");
+
+  await chat.retract({ target: "ev_1", scope: "record" });
+  await chat.send("one", "Explain attention");
+  expect(result(3)).toContain("L3 mechanism: unknown");
+  expect(result(3)).toContain("Open misconceptions: none");
+  expect((await chat.mastery())[0]?.layers[2]?.status).toBe("unknown");
+});
+
+it("offers the learning tools only once there is a knowledge point", async () => {
   const chat = makeChat(say("Hi"), say("Hi"));
   const offered = (index: number) => requests[index]?.tools.map((tool) => tool.name);
   await chat.send("one", "Hello");
   expect(offered(0)).toEqual(["search_notes", "read_note", "propose_note_edit"]);
   await chat.createPoint("QKV");
   await chat.send("one", "Hello again");
+  expect(offered(1)).toContain("get_learning_context");
   expect(offered(1)).toContain("record_evidence");
 });
 

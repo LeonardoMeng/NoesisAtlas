@@ -255,7 +255,7 @@ export interface SyncBackend {
 
 ### 8.2 v1 工具（草稿，名字未定）
 
-- 只读：`search_notes`、`read_note`、`get_learning_context`、`list_due`。
+- 只读：`search_notes`、`read_note`、`get_learning_context`（给 `pointId` 时读一个主题；不给时列出全部主题里待复习、薄弱和有误解的，所以不再需要 `list_due`）。
 - 提议：`propose_note_edit`（带 diff / baseRevision）、`propose_point`、`propose_questions`。
 - 记录：`record_evidence`（core 校验后直接追加，不需要确认）。
 

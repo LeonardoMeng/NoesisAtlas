@@ -138,8 +138,9 @@ is appended to `.noesis-vault/.noesis/users/me/sessions/default.jsonl` in the di
 where npm was invoked, and loaded again on the next start. Override with
 `NOESIS_VAULT=...` and `NOESIS_SESSION=...`.
 
-The `record_evidence` tool is on when the vault has at least one knowledge point, for
-example `.noesis-vault/.noesis/points/qkv.json` containing
+The `get_learning_context` tool lets the tutor read what the evidence shows before it teaches,
+for one knowledge point or for all of them. It and `record_evidence` are on when the vault has
+at least one knowledge point, for example `.noesis-vault/.noesis/points/qkv.json` containing
 `{ "id": "qkv", "title": "Query, Key and Value" }`. Optional fields are `domain`, `order`,
 `keyPoints` and `prerequisites`. The Home page of the desktop app shows mastery per point
 ([rules](docs/adr/0006-mastery-rules.md)), and its Evidence page lists every record and can

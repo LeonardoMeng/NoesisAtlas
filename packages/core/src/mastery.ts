@@ -132,6 +132,7 @@ function dayNumber(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
 }
 
-function isUnaidedCorrect({ outcome, hint }: EvidenceRecord): boolean {
+/** The only kind of answer that counts towards mastery. */
+export function isUnaidedCorrect({ outcome, hint }: EvidenceRecord): boolean {
   return outcome === "correct" && hint === "none";
 }

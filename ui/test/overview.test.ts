@@ -1,10 +1,10 @@
-import { computeMastery } from '@noesis/core'
+import { computeMastery, dueTasks, joinTopics, nextLayer, suggestTask } from '@noesis/core'
 import { expect, it } from 'vitest'
 import { createChatStore } from '../src/chat/store'
 import { fixtureLearning } from '../src/dev/fixture-learning'
 import { createMemoryClient } from '../src/dev/memory-client'
 import { createScriptedChat } from '../src/dev/scripted-chat'
-import { countLayers, dueTasks, groupByDomain, joinTopics, nextLayer, suggestTask } from '../src/home/overview'
+import { countLayers, groupByDomain } from '../src/home/overview'
 import { createAppStore } from '../src/store'
 
 const now = new Date()

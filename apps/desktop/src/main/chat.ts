@@ -1,6 +1,7 @@
 import {
   buildInstructions,
   computeMastery,
+  createLearningContextTool,
   createPoint,
   createRecordEvidenceTool,
   EvidenceLog,
@@ -148,8 +149,11 @@ export class Chat {
           ask: (edit) => this.ask(chatId, edit),
         }),
       );
-      // Evidence must refer to a point, so without points the tool cannot succeed.
+      // Evidence must refer to a point, so without points these tools have nothing to work on.
       if (points.length > 0) {
+        tools.register(
+          createLearningContextTool({ points, loadEvidence: () => loadAllEvidence(this.vault) }),
+        );
         tools.register(
           createRecordEvidenceTool({
             session,

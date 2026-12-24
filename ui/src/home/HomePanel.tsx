@@ -1,10 +1,11 @@
+import { joinTopics } from '@noesis/core'
 import type { JSX } from 'react'
 import { useMemo } from 'react'
 import { useChat } from '../chat/context'
 import { useT } from '../i18n'
 import { HomeIcon, ListIcon, ReviewIcon } from '../shell/Icons'
 import { useApp } from '../store-context'
-import { countLayers, groupByDomain, joinTopics } from './overview'
+import { countLayers, groupByDomain } from './overview'
 
 export const domainElementId = (name: string | null): string => `home-domain-${name ?? ''}`
 

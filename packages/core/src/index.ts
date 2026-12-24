@@ -10,6 +10,8 @@ export {
   retractEvidence,
 } from "./evidence-log";
 export { buildInstructions } from "./instructions";
+export { createLearningContextTool } from "./learning-context";
+export type { LearningContextToolOptions } from "./learning-context";
 export {
   computeMastery,
   daysBetween,
@@ -34,6 +36,15 @@ export type {
 } from "./model";
 export { createPoint, loadPoints } from "./points";
 export type { KeyPoint, Point } from "./points";
+export {
+  dueTasks,
+  firstTask,
+  joinTopics,
+  layersToPractice,
+  nextLayer,
+  suggestTask,
+} from "./practice";
+export type { Task, Topic } from "./practice";
 export { createRecordEvidenceTool } from "./record-evidence";
 export type { RecordEvidenceToolOptions } from "./record-evidence";
 export {

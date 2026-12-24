@@ -3,6 +3,7 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline";
 import {
   buildInstructions,
+  createLearningContextTool,
   createRecordEvidenceTool,
   EvidenceLog,
   loadAllEvidence,
@@ -63,8 +64,11 @@ async function main(): Promise<void> {
     process.env.NOESIS_DEVICE ?? "default",
   );
   const points = await loadPoints(vault);
-  // Evidence must refer to a point, so without points the tool cannot succeed.
+  // Evidence must refer to a point, so without points these tools have nothing to work on.
   if (points.length > 0) {
+    tools.register(
+      createLearningContextTool({ points, loadEvidence: () => loadAllEvidence(vault) }),
+    );
     tools.register(
       createRecordEvidenceTool({
         session,
@@ -89,7 +93,7 @@ async function main(): Promise<void> {
   stdout.write(
     points.length > 0
       ? `Points: ${points.length}\nEvidence: ${evidenceLog.path}\n`
-      : "Points: none, so record_evidence is off (add .noesis/points/<id>.json)\n",
+      : "Points: none, so get_learning_context and record_evidence are off (add .noesis/points/<id>.json)\n",
   );
 
   try {

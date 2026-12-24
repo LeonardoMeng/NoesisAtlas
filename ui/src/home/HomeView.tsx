@@ -1,4 +1,16 @@
-import { daysBetween, progressPercent, type LayerMastery, type MasteryChecks } from '@noesis/core'
+import {
+  daysBetween,
+  dueTasks,
+  firstTask,
+  joinTopics,
+  nextLayer,
+  progressPercent,
+  suggestTask,
+  type LayerMastery,
+  type MasteryChecks,
+  type Task,
+  type Topic,
+} from '@noesis/core'
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useChat } from '../chat/context'
@@ -6,17 +18,7 @@ import { useT } from '../i18n'
 import { CheckIcon, ReviewIcon } from '../shell/Icons'
 import { useApp } from '../store-context'
 import { domainElementId } from './HomePanel'
-import {
-  countLayers,
-  dueTasks,
-  groupByDomain,
-  joinTopics,
-  nextLayer,
-  suggestTask,
-  type LayerStatus,
-  type Task,
-  type Topic,
-} from './overview'
+import { countLayers, groupByDomain, type LayerStatus } from './overview'
 
 const STATUSES: LayerStatus[] = ['unknown', 'learning', 'mastered', 'review']
 const BAR_ORDER: LayerStatus[] = ['mastered', 'review', 'learning']
@@ -116,8 +118,9 @@ function TaskRow({ task, practice, busy }: { task: Task; practice: Practice; bus
 function Today({ topics, practice, busy }: { topics: Topic[]; practice: Practice; busy: boolean }): JSX.Element {
   const t = useT()
   const { misconceptions, reviews } = dueTasks(topics)
-  const suggestion = suggestTask(topics, new Date())
-  const first = misconceptions[0] ?? reviews[0] ?? suggestion
+  const now = new Date()
+  const suggestion = suggestTask(topics, now)
+  const first = firstTask(topics, now)
   return (
     <section>
       <div className="home__head">
