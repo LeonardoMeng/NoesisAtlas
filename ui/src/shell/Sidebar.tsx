@@ -54,7 +54,7 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
               onClick={() => setSection(id)}
             >
               <Icon size={15} />
-              <span>{label}</span>
+              {activeModule === id && <span>{label}</span>}
             </button>
           ))}
         </nav>

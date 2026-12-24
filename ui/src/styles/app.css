@@ -2808,17 +2808,6 @@ body.is-resizing {
 
 /* ---------- home ---------- */
 
-/* The sidebar can be too narrow for three labels; the open one always stays. */
-.sidebar__inner {
-  container-type: inline-size;
-}
-
-@container (max-width: 215px) {
-  .quicknav__item:not(.is-active) > span {
-    display: none;
-  }
-}
-
 .home__scroll {
   flex: 1 1 auto;
   min-height: 0;
