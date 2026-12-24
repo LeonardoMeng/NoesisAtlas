@@ -8,7 +8,7 @@ import { Chat } from "./chat";
 import { serveImage } from "./images";
 import { buildMenu } from "./menu";
 import { modelFromEnv } from "./model";
-import { deviceId, loadSettings, saveSettings } from "./settings";
+import { deviceId, loadSettings, saveSettings, writeSettings } from "./settings";
 import { createMainWindow } from "./window";
 import { openWorkspace, type OpenWorkspace } from "./workspace";
 
@@ -33,6 +33,10 @@ function openWindow(): void {
   window = opened;
 }
 
+function globalPrompt(): string {
+  return loadSettings().globalPrompt ?? "";
+}
+
 function setWorkspace(path: string): boolean {
   const next = openWorkspace(path, () => send("notes:changed"));
   if (!next) {
@@ -47,6 +51,7 @@ function setWorkspace(path: string): boolean {
     model,
     deviceId: deviceId(),
     language: () => locale,
+    globalPrompt,
     onUpdate: (chatId, update) => send("chat:update", { chatId, update }),
   });
   return true;
@@ -112,6 +117,10 @@ function registerIpc(): void {
   ipcMain.handle("chat:stop", () => chat?.stop());
   ipcMain.handle("chat:decideEdit", (_event, id: string, accepted: boolean) =>
     chat?.decideEdit(id, accepted === true),
+  );
+  ipcMain.handle("globalPrompt:load", globalPrompt);
+  ipcMain.handle("globalPrompt:save", (_event, text: string) =>
+    writeSettings({ globalPrompt: String(text) }),
   );
   ipcMain.handle("points:list", () => chat?.points() ?? []);
   ipcMain.handle("points:mastery", () => chat?.mastery() ?? []);

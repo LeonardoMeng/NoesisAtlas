@@ -5,6 +5,7 @@ import {
   createPoint,
   createRecordEvidenceTool,
   EvidenceLog,
+  globalPromptRules,
   loadAllEvidence,
   loadEvidenceHistory,
   loadPoints,
@@ -35,6 +36,8 @@ export interface ChatOptions {
   deviceId: string;
   /** Read at every turn, so a new choice applies from the next message. */
   language: () => Language;
+  /** What the learner wants the tutor to do in every chat. Also read at every turn. */
+  globalPrompt: () => string;
   onUpdate: (chatId: string, update: ChatUpdate) => void;
 }
 
@@ -126,7 +129,7 @@ export class Chat {
   }
 
   async send(chatId: string, text: string): Promise<TurnOutcome> {
-    const { model, notes, language, onUpdate } = this.options;
+    const { model, notes, language, globalPrompt, onUpdate } = this.options;
     if (!model) {
       return { status: "failed", message: "No model is configured" };
     }
@@ -171,7 +174,13 @@ export class Chat {
         model: model.provider,
         session,
         userInput: text,
-        instructions: `${buildInstructions(points, misconceptions, language())}\n\n${NOTE_RULES}`,
+        instructions: [
+          buildInstructions(points, misconceptions, language()),
+          NOTE_RULES,
+          globalPromptRules(globalPrompt()),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         tools,
         signal: controller.signal,
         onSessionEvent: async (stored) => {

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createMessageRenderer, inCodeBlock } from '../src/chat/markdown'
 import { createChatStore } from '../src/chat/store'
 import { createScriptedChat } from '../src/dev/scripted-chat'
@@ -73,4 +73,23 @@ it('shows what was said when the turn is stopped', async () => {
   await turn
   expect(store.getState().interrupted).toEqual({ status: 'stopped' })
   expect(store.getState().streaming).not.toBe('')
+})
+
+it('keeps the global prompt across chats and says when it could not be saved', async () => {
+  const client = createScriptedChat('Hi', 0)
+  await client.globalPrompt.save('Correct my English')
+  const store = createChatStore(client)
+  expect(store.getState().globalPrompt).toBeUndefined()
+  await store.getState().reload()
+  expect(store.getState().globalPrompt).toBe('Correct my English')
+
+  expect(await store.getState().setGlobalPrompt('Be brief')).toBe(true)
+  store.getState().newChat()
+  expect(store.getState().globalPrompt).toBe('Be brief')
+  expect(await client.globalPrompt.load()).toBe('Be brief')
+
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  client.globalPrompt.save = () => Promise.reject(new Error('disk full'))
+  expect(await store.getState().setGlobalPrompt('Be briefer')).toBe(false)
+  logged.mockRestore()
 })

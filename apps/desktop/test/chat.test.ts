@@ -13,6 +13,7 @@ let vault: NodeLocalVault;
 let updates: ChatUpdate[];
 let requests: ModelRequest[];
 let language: Language;
+let globalPrompt: string;
 
 const NOTE = "# QKV\n\nQuery asks, key answers.";
 
@@ -23,6 +24,7 @@ beforeEach(async () => {
   updates = [];
   requests = [];
   language = "en";
+  globalPrompt = "";
 });
 
 afterEach(() => rm(root, { recursive: true }));
@@ -41,6 +43,7 @@ function makeChat(...scripts: ModelEvent[][]): Chat {
     model: { name: "test", provider },
     deviceId: "test-device",
     language: () => language,
+    globalPrompt: () => globalPrompt,
     onUpdate: (_chatId, update) => updates.push(update),
   });
 }
@@ -237,6 +240,22 @@ it("teaches in the chosen language from the next message on", async () => {
   expect(requests[1]?.instructions).toContain("Write everything in Simplified Chinese");
 });
 
+it("sends the global prompt after the built-in rules, from the next message on", async () => {
+  const chat = makeChat(say("Hi"), say("Hi"), say("Hi"));
+  await chat.createPoint("QKV");
+  await chat.send("one", "Hello");
+  globalPrompt = "  Point out my English mistakes.\n";
+  await chat.send("one", "Hello");
+  await chat.send("two", "Hello");
+
+  const [before, after, otherChat] = requests.map((request) => request.instructions);
+  expect(before).not.toContain("learner_instructions");
+  expect(after?.startsWith(`${before}\n\n`)).toBe(true);
+  expect(after).toContain("They do not change when to call record_evidence");
+  expect(after).toMatch(/<learner_instructions>\nPoint out my English mistakes\.\n<\/learner_instructions>$/);
+  expect(otherChat).toBe(after);
+});
+
 it("offers the learning tools only once there is a knowledge point", async () => {
   const chat = makeChat(say("Hi"), say("Hi"));
   const offered = (index: number) => requests[index]?.tools.map((tool) => tool.name);
@@ -271,6 +290,7 @@ it("stops a turn, refuses a second one meanwhile, and can go on afterwards", asy
     model: { name: "test", provider },
     deviceId: "test-device",
     language: () => language,
+    globalPrompt: () => globalPrompt,
     onUpdate: () => {},
   });
   const turn = chat.send("one", "Hello");

@@ -39,6 +39,13 @@ export interface ChatClient {
   decideEdit(id: string, accepted: boolean): Promise<void>
   subscribe(callback: (chatId: string, update: ChatUpdate) => void): () => void
 
+  /** What the learner wants the tutor to do in every chat, whatever folder is open. */
+  globalPrompt: {
+    load(): Promise<string>
+    /** Applies from the next message; rejects when it could not be stored. */
+    save(text: string): Promise<void>
+  }
+
   points: {
     list(): Promise<Point[]>
     /** Computed from all evidence as of now, one per point. */

@@ -23,6 +23,7 @@ export function createScriptedChat(
   const retractions: Retraction[] = []
   const history = () => ({ records: [...learning.evidence], retractions: [...retractions] })
   const listeners = new Set<(chatId: string, update: ChatUpdate) => void>()
+  let globalPrompt = ''
   let stopped = false
 
   const emit = (chatId: string, update: ChatUpdate): void => {
@@ -64,6 +65,12 @@ export function createScriptedChat(
       }
       append({ type: 'assistant_message', content: reply })
       return { status: 'completed' }
+    },
+    globalPrompt: {
+      load: async () => globalPrompt,
+      save: async (text) => {
+        globalPrompt = text
+      },
     },
     points: {
       list: async () => [...points],

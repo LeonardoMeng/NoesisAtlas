@@ -32,6 +32,10 @@ const bridge: NoesisBridge = {
       subscribe<{ chatId: string; update: ChatUpdate }>("chat:update", ({ chatId, update }) =>
         callback(chatId, update),
       ),
+    globalPrompt: {
+      load: () => ipcRenderer.invoke("globalPrompt:load"),
+      save: (text) => ipcRenderer.invoke("globalPrompt:save", text),
+    },
     points: {
       list: () => ipcRenderer.invoke("points:list"),
       mastery: () => ipcRenderer.invoke("points:mastery"),

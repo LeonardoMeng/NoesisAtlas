@@ -9,7 +9,7 @@ export {
   loadEvidenceHistory,
   retractEvidence,
 } from "./evidence-log";
-export { buildInstructions } from "./instructions";
+export { buildInstructions, globalPromptRules } from "./instructions";
 export type { Language } from "./instructions";
 export { createLearningContextTool } from "./learning-context";
 export type { LearningContextToolOptions } from "./learning-context";

@@ -1,12 +1,14 @@
 import { app } from "electron";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 interface Settings {
   lastWorkspace?: string;
   /** Names this computer's evidence file, so synced folders never collide. */
   deviceId?: string;
+  /** What the learner wants the tutor to do in every chat. */
+  globalPrompt?: string;
 }
 
 // In the app's own data folder, never inside the notes.
@@ -20,10 +22,18 @@ export function loadSettings(): Settings {
   }
 }
 
+/** Throws when the settings cannot be written. */
+export function writeSettings(changes: Settings): void {
+  mkdirSync(app.getPath("userData"), { recursive: true });
+  // A crash halfway must not lose the settings that were there.
+  const next = `${settingsPath()}.tmp`;
+  writeFileSync(next, JSON.stringify({ ...loadSettings(), ...changes }, null, 2));
+  renameSync(next, settingsPath());
+}
+
 export function saveSettings(changes: Settings): void {
   try {
-    mkdirSync(app.getPath("userData"), { recursive: true });
-    writeFileSync(settingsPath(), JSON.stringify({ ...loadSettings(), ...changes }, null, 2));
+    writeSettings(changes);
   } catch (error) {
     // Losing a setting must not stop the app.
     console.error("[settings]", error);

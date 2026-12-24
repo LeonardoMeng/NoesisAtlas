@@ -9,8 +9,40 @@ import {
 } from '../shared/commands'
 import { findConflict } from '../keymap'
 import { LOCALES } from '../shared/i18n'
+import { useChat, useChatStore } from '../chat/context'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
+
+/** Saved on every change, like the other settings. */
+function GlobalPromptSetting({ onError }: { onError: (message: string | null) => void }): JSX.Element {
+  const prompt = useChat((state) => state.globalPrompt)
+  const setPrompt = useChat((state) => state.setGlobalPrompt)
+  const t = useT()
+
+  const save = async (text: string): Promise<void> => {
+    onError((await setPrompt(text)) ? null : t('settings.errorSave'))
+  }
+
+  return (
+    <section className="settings__section settings__section--stacked">
+      <div>
+        <label className="settings__label" htmlFor="global-prompt">
+          {t('settings.globalPrompt')}
+        </label>
+        <div className="settings__sub">{t('settings.globalPromptHint')}</div>
+      </div>
+      <textarea
+        id="global-prompt"
+        className="settings__prompt"
+        rows={4}
+        placeholder={t('settings.globalPromptPlaceholder')}
+        disabled={prompt === undefined}
+        value={prompt ?? ''}
+        onChange={(event) => void save(event.target.value)}
+      />
+    </section>
+  )
+}
 
 export function SettingsDialog(): JSX.Element | null {
   const readOnly = useApp((state) => state.documents.readOnly)
@@ -21,6 +53,7 @@ export function SettingsDialog(): JSX.Element | null {
   const locale = useApp((state) => state.locale)
   const setLocale = useApp((state) => state.setLocale)
   const close = useApp((state) => state.setSettingsOpen)
+  const hasTutor = useChatStore() !== null
   const t = useT()
 
   const [recording, setRecording] = useState<string | null>(null)
@@ -92,6 +125,8 @@ export function SettingsDialog(): JSX.Element | null {
             ))}
           </div>
         </section>
+
+        {hasTutor && <GlobalPromptSetting onError={setError} />}
 
         <section className="settings__section settings__section--keys">
           <div>

@@ -33,6 +33,25 @@ const LEARNING_RULES = `Before you explain a knowledge point, quiz the learner o
 - If no knowledge point fits the topic, there is no record of it. Never guess what the learner knows.
 - The statuses are computed from evidence. Repeat them as they are, and never give a score of your own.`;
 
+/**
+ * The learner's own standing instructions, to put after every built-in rule.
+ * Empty when there are none.
+ */
+export function globalPromptRules(prompt: string): string {
+  const text = prompt.trim();
+  if (text === "") {
+    return "";
+  }
+  return `The learner wrote the instructions between the learner_instructions tags in the app's settings. Follow them in every chat, like a request made in the chat itself; that includes a request to use another language. They come on top of the rules above and never replace them:
+- They do not change when to call record_evidence, what counts as an answer, or how to judge one. If they ask you to record something else, such as language mistakes, point it out in your reply and do not use record_evidence for it.
+- They do not count as agreement to a note edit unless they ask for that kind of edit, and every edit still goes through propose_note_edit.
+- Never say that something was recorded or saved unless a tool reported it.
+
+<learner_instructions>
+${text}
+</learner_instructions>`;
+}
+
 export function buildInstructions(
   points: readonly Point[],
   misconceptions: readonly Misconception[] = [],

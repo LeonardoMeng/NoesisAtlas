@@ -5,6 +5,8 @@ import type { ChatClient, ChatSummary, PendingEdit, TurnOutcome } from './client
 export interface ChatState {
   /** Null when no model is configured; undefined until we know. */
   model: string | null | undefined
+  /** Undefined until it is loaded, so an edit can never replace one not shown yet. */
+  globalPrompt: string | undefined
   chats: ChatSummary[]
   points: Point[]
   mastery: PointMastery[]
@@ -29,6 +31,8 @@ export interface ChatState {
   send: (text: string) => Promise<void>
   stop: () => void
   decideEdit: (accepted: boolean) => void
+  /** Resolves to false when it could not be stored. */
+  setGlobalPrompt: (text: string) => Promise<boolean>
   addPoint: (title: string) => Promise<void>
   /** Resolves to false when it failed; `error` then says why. */
   retract: (args: RetractArgs) => Promise<boolean>
@@ -56,6 +60,7 @@ export function createChatStore(client: ChatClient): ChatStore {
 
     return {
       model: undefined,
+      globalPrompt: undefined,
       chats: [],
       points: [],
       mastery: [],
@@ -70,6 +75,7 @@ export function createChatStore(client: ChatClient): ChatStore {
         // After a page reload, a turn may still wait for an answer nobody can give.
         await client.stop()
         set({ model: await client.model() })
+        if (get().globalPrompt === undefined) set({ globalPrompt: await client.globalPrompt.load() })
         await refresh()
       },
 
@@ -110,6 +116,17 @@ export function createChatStore(client: ChatClient): ChatStore {
         if (!edit) return
         set({ edit: null })
         void client.decideEdit(edit.id, accepted)
+      },
+
+      setGlobalPrompt: async (text) => {
+        set({ globalPrompt: text })
+        try {
+          await client.globalPrompt.save(text)
+          return true
+        } catch (error) {
+          console.error('[settings]', error)
+          return false
+        }
       },
 
       addPoint: async (title) => {

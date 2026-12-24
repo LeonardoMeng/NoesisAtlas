@@ -1824,6 +1824,32 @@ kbd {
   border-bottom: 1px solid var(--nb-color-border);
 }
 
+.settings__section--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings__prompt {
+  width: 100%;
+  min-height: 60px;
+  max-height: 30vh;
+  padding: 8px 10px;
+  border: 1px solid var(--nb-color-border-strong);
+  border-radius: var(--nb-radius-md);
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  font: inherit;
+  font-size: var(--nb-font-ui);
+  line-height: 1.5;
+  color: var(--nb-color-text);
+}
+
+.settings__prompt:focus {
+  border-color: var(--nb-color-accent);
+}
+
 .settings__section--keys {
   align-items: flex-start;
   padding-bottom: 6px;
