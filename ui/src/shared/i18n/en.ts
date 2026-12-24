@@ -45,6 +45,7 @@ export const en = {
   'banner.discard': 'Discard',
   'banner.external': 'This page was changed on disk',
   'banner.loadDisk': 'Load disk version',
+  'banner.keepMine': 'Keep my edits',
 
   // ---- overflow menu ----------------------------------------------------
   'menu.appearance': 'Appearance & layout',

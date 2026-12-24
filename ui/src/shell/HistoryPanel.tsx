@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { ClockIcon, CloseIcon } from './Icons'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { formatDateTime } from '../shared/i18n'
 

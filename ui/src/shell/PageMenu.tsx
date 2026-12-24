@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRightIcon, ClockIcon, SlidersIcon } from './Icons'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { LOCALES } from '../shared/i18n'
 import { TEXT_PRESETS, type TextPresetId } from '../typography'
@@ -15,6 +15,7 @@ export function PageMenu(): JSX.Element {
   const [submenu, setSubmenu] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
+  const readOnly = useApp((state) => state.documents.readOnly)
   const tocOpen = useApp((state) => state.tocOpen)
   const toggleToc = useApp((state) => state.toggleToc)
   const openHistory = useApp((state) => state.openHistory)
@@ -69,7 +70,7 @@ export function PageMenu(): JSX.Element {
             <ChevronRightIcon size={13} />
           </button>
 
-          {!window.api.readOnly && (
+          {!readOnly && (
             <>
               <div className="pagemenu__sep" />
 

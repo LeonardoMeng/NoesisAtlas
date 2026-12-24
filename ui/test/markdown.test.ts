@@ -1,12 +1,16 @@
 import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
-import { fixtureNotes } from '../src/dev/install-memory-api'
-import { editorExtensions } from '../src/editor/extensions'
+import { fixtureNotes } from '../src/dev/fixture-notes'
+import { createMemoryClient } from '../src/dev/memory-client'
+import { createEditorExtensions } from '../src/editor/extensions'
 import { docToMarkdown, markdownToHtml } from '../src/editor/markdown'
 import { parseDocument } from '../src/notes'
+import { createAppStore } from '../src/store'
+
+const extensions = createEditorExtensions(createAppStore(createMemoryClient('Notes', {})))
 
 function save(markdown: string): string {
-  const editor = new Editor({ extensions: editorExtensions, content: markdownToHtml(markdown) })
+  const editor = new Editor({ extensions, content: markdownToHtml(markdown) })
   const result = docToMarkdown(editor.getJSON())
   editor.destroy()
   return result

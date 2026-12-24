@@ -1,22 +1,18 @@
-import type { PageDocument, SearchHit, UiApi } from '../api'
+import type { DocumentClient, PageDocument, SearchHit } from '../documents'
 import {
   FOLDER_INDEX,
-  extractHeadings,
-  extractStructure,
   flattenPages,
   parseDocument,
   sortPages,
   type PageNode,
 } from '../notes'
 
-const noSubscription = (): (() => void) => () => {}
-
 async function rejectWrite(): Promise<never> {
   throw new Error('This workspace is read-only')
 }
 
 /** A read-only workspace held in memory. Keys are workspace-relative paths. */
-export function createMemoryApi(name: string, files: Record<string, string>): UiApi {
+export function createMemoryClient(name: string, files: Record<string, string>): DocumentClient {
   const readPage = (relPath: string): PageDocument => {
     const isFolder = Object.keys(files).some((path) => path.startsWith(`${relPath}/`))
     const source = files[isFolder ? `${relPath}/${FOLDER_INDEX}` : relPath] ?? (isFolder ? '' : undefined)
@@ -29,6 +25,7 @@ export function createMemoryApi(name: string, files: Record<string, string>): Ui
       frontmatter,
       markdown: body,
       mtime: Date.parse(frontmatter.updated ?? '') || 0,
+      revision: source,
     }
   }
 
@@ -70,34 +67,21 @@ export function createMemoryApi(name: string, files: Record<string, string>): Ui
 
   return {
     readOnly: true,
-    workspace: {
-      bootstrap: async () => ({ workspace: { root: name, name }, pages: scan(), startPage: null }),
-      open: async () => null,
-      onChanged: noSubscription,
-    },
-    pages: {
-      scan: async () => scan(),
-      read: async (relPath) => readPage(relPath),
-      outline: async (relPath) => extractHeadings(readPage(relPath).markdown),
-      structure: async (relPath) => extractStructure(readPage(relPath).markdown),
-      save: rejectWrite,
-      create: rejectWrite,
-      createChild: rejectWrite,
-      createFolder: rejectWrite,
-      rename: rejectWrite,
-      trash: rejectWrite,
-      move: rejectWrite,
-    },
-    assets: { saveImage: rejectWrite, importImage: rejectWrite },
-    history: { list: async () => [], read: rejectWrite, restore: rejectWrite },
+    workspace: async () => ({ root: name, name }),
+    chooseWorkspace: async () => null,
+    watch: () => () => {},
+    list: async () => scan(),
+    read: async (relPath) => readPage(relPath),
     search: async (query) => search(query),
-    app: {
-      rememberPage: async () => {},
-      setKeymap: async () => {},
-      setLocale: async () => {},
-      onLocale: noSubscription,
-      onFullscreen: noSubscription,
-      onCommand: noSubscription,
-    },
+    save: rejectWrite,
+    create: rejectWrite,
+    createChild: rejectWrite,
+    createFolder: rejectWrite,
+    rename: rejectWrite,
+    move: rejectWrite,
+    trash: rejectWrite,
+    saveImage: rejectWrite,
+    importImage: rejectWrite,
+    history: { list: async () => [], read: rejectWrite, restore: rejectWrite },
   }
 }

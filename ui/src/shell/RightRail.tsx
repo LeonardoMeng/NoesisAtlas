@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { JSX } from 'react'
-import { useApp } from '../store'
+import { useApp, useAppStore } from '../store-context'
 import { useT } from '../i18n'
 import { PANELS } from '../panels/registry'
 import { createPanelApi } from '../panels/api'
@@ -12,6 +12,7 @@ import { createPanelApi } from '../panels/api'
  * otherwise adding a panel means touching the shell.
  */
 export function RightRail(): JSX.Element | null {
+  const store = useAppStore()
   const open = useApp((state) => state.railOpen)
   const width = useApp((state) => state.railWidth)
   const activeTab = useApp((state) => state.railTab)
@@ -19,7 +20,7 @@ export function RightRail(): JSX.Element | null {
   const toggleRail = useApp((state) => state.toggleRail)
   const t = useT()
 
-  const api = useMemo(() => createPanelApi(), [])
+  const api = useMemo(() => createPanelApi(store), [store])
   const panel = PANELS.find((item) => item.id === activeTab) ?? PANELS[0]
 
   if (!open) return null

@@ -3,7 +3,7 @@ import type { JSX } from 'react'
 import katex from 'katex'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { translate } from '../shared/i18n'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 
 /**
  * Renders a formula with KaTeX; clicking the formula swaps in a source editor.

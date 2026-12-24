@@ -7,10 +7,11 @@ import {
   PanelLeftIcon,
   PlusIcon,
 } from './Icons'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 
 export function TitleBar(): JSX.Element {
+  const readOnly = useApp((state) => state.documents.readOnly)
   const createPage = useApp((state) => state.createPage)
   const toggleSidebar = useApp((state) => state.toggleSidebar)
   const tabs = useApp((state) => state.tabs)
@@ -33,7 +34,7 @@ export function TitleBar(): JSX.Element {
           <PanelLeftIcon />
         </button>
         <span className="titlebar__grow" />
-        {!window.api.readOnly && (
+        {!readOnly && (
           <button
             className="iconbtn"
             type="button"
@@ -85,7 +86,7 @@ export function TitleBar(): JSX.Element {
           })}
         </div>
 
-        {!window.api.readOnly && (
+        {!readOnly && (
           <button
             className="iconbtn iconbtn--sm"
             type="button"

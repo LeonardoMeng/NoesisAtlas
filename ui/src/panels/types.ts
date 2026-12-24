@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { PageNode } from '../notes'
-import type { PageDocument } from '../api'
+import type { PageDocument } from '../documents'
 import type { MessageKey } from '../shared/i18n'
 
 /** Capabilities a panel declares; enforced by the host (docs/PLUGIN-PROTOCOL.md). */

@@ -2,13 +2,14 @@ import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { DragHandle } from '@tiptap/extension-drag-handle-react'
-import { editorExtensions } from './extensions'
+import { createEditorExtensions } from './extensions'
 import { docToMarkdown, markdownToHtml } from './markdown'
-import { useApp } from '../store'
+import { useAppStore } from '../store-context'
 import { setCurrentEditor } from './current'
 import { dedupePastedSlice } from './pasteIds'
 import { convertPastedMath } from './pasteMath'
 import { SelectionMenu, SlashMenu } from './Menus'
+import type { DocumentClient } from '../documents'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { useT } from '../i18n'
 
@@ -19,7 +20,7 @@ const importsInFlight = new Set<string>()
  * Remote images are pulled into `images/` in the background; until the download
  * finishes the node keeps its original URL, so the picture shows immediately.
  */
-async function localizeRemoteImages(editor: Editor): Promise<void> {
+async function localizeRemoteImages(editor: Editor, documents: DocumentClient): Promise<void> {
   if (!editor.isEditable) return
   const targets: string[] = []
   editor.state.doc.descendants((node) => {
@@ -33,7 +34,7 @@ async function localizeRemoteImages(editor: Editor): Promise<void> {
   for (const url of targets) {
     importsInFlight.add(url)
     try {
-      const { relPath } = await window.api.assets.importImage(url)
+      const relPath = await documents.importImage(url)
       // Re-locate the node: the document may have changed meanwhile.
       editor.state.doc.descendants((node, pos) => {
         if (node.type.name === 'image' && node.attrs.src === url) {
@@ -62,7 +63,7 @@ interface OutlineEntry {
 
 interface PageEditorProps {
   relPath: string
-  revision: number
+  reloadCount: number
   markdown: string
   onChange: (markdown: string) => void
   onBlocks?: (count: number) => void
@@ -96,7 +97,7 @@ function collectOutline(editor: { state: { doc: { forEach: (fn: (node: any) => v
 
 export function PageEditor({
   relPath,
-  revision,
+  reloadCount,
   markdown,
   onChange,
   onBlocks,
@@ -109,6 +110,8 @@ export function PageEditor({
   const outlineRef = useRef(onOutline)
   outlineRef.current = onOutline
   const editorRef = useRef<Editor | null>(null)
+  const store = useAppStore()
+  const { documents } = store.getState()
   const t = useT()
 
   // The block under the drag handle, for the right-click menu.
@@ -123,7 +126,7 @@ export function PageEditor({
       for (const file of images) {
         try {
           const data = await file.arrayBuffer()
-          const { relPath } = await window.api.assets.saveImage(data, file.type || 'image/png')
+          const relPath = await documents.saveImage(data, file.type || 'image/png')
           editorRef.current?.chain().focus().setImage({ src: relPath }).run()
         } catch (error) {
           console.error('[image]', error)
@@ -135,8 +138,8 @@ export function PageEditor({
 
   const editor = useEditor(
     {
-      extensions: editorExtensions,
-      editable: !window.api.readOnly,
+      extensions: createEditorExtensions(store),
+      editable: !documents.readOnly,
       content: markdownToHtml(markdown),
       editorProps: {
         attributes: { class: 'doc__body nb-editor', spellcheck: 'true' },
@@ -146,7 +149,7 @@ export function PageEditor({
           const anchor = (event.target as HTMLElement | null)?.closest?.('a')
           const href = anchor?.getAttribute('href') ?? ''
           if (!href || /^[a-z]+:/i.test(href) || !href.endsWith('.md')) return false
-          void useApp.getState().openPage(decodeURIComponent(href).replace(/^\.\//, ''))
+          void store.getState().openPage(decodeURIComponent(href).replace(/^\.\//, ''))
           return true
         },
         handlePaste: (_view, event) => insertImages(event.clipboardData?.files),
@@ -160,13 +163,13 @@ export function PageEditor({
       onCreate: ({ editor: instance }) => {
         blocksRef.current?.(instance.state.doc.childCount + 1)
         outlineRef.current?.(collectOutline(instance))
-        void localizeRemoteImages(instance)
+        void localizeRemoteImages(instance, documents)
       },
       onUpdate: ({ editor: instance }) => {
         changeRef.current(docToMarkdown(instance.getJSON()))
         blocksRef.current?.(instance.state.doc.childCount + 1)
         outlineRef.current?.(collectOutline(instance))
-        void localizeRemoteImages(instance)
+        void localizeRemoteImages(instance, documents)
       },
     },
     [],
@@ -216,7 +219,7 @@ export function PageEditor({
     // Re-run when the page changes, or when the document was reloaded from disk.
     // Edits themselves must not clobber the cursor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relPath, revision, editor])
+  }, [relPath, reloadCount, editor])
 
   // Commands triggered from the title bar / shortcuts need the live editor.
   useEffect(() => {

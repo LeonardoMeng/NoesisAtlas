@@ -10,14 +10,16 @@ import { RightRail } from './shell/RightRail'
 import { Splitter } from './shell/Splitter'
 import { SearchPalette } from './shell/SearchPalette'
 import { SettingsDialog } from './shell/SettingsDialog'
-import { useApp } from './store'
+import type { DesktopShell } from './desktop-shell'
+import type { AppStore } from './store'
+import { useApp, useAppStore } from './store-context'
 import { useT } from './i18n'
 import { applyTextPreset } from './typography'
 
 /** One place that knows what each command does, shared by keys and the menu. */
-function runCommand(id: string): void {
-  if (!availableCommands(window.api.readOnly).some((command) => command.id === id)) return
-  const state = useApp.getState()
+function runCommand(store: AppStore, id: string): void {
+  const state = store.getState()
+  if (!availableCommands(state.documents.readOnly).some((command) => command.id === id)) return
   switch (id) {
     case 'new-page':
       void state.createPage(null)
@@ -60,7 +62,9 @@ function runCommand(id: string): void {
   }
 }
 
-export function App(): JSX.Element {
+export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
+  const store = useAppStore()
+  const documents = useApp((state) => state.documents)
   const boot = useApp((state) => state.boot)
   const sidebarOpen = useApp((state) => state.sidebarOpen)
   const sidebarWidth = useApp((state) => state.sidebarWidth)
@@ -70,6 +74,7 @@ export function App(): JSX.Element {
   const setRailWidth = useApp((state) => state.setRailWidth)
   const t = useT()
   const keymap = useApp((state) => state.keymap)
+  const locale = useApp((state) => state.locale)
   const textPreset = useApp((state) => state.textPreset)
   const [fullscreen, setFullscreen] = useState(false)
 
@@ -77,43 +82,32 @@ export function App(): JSX.Element {
     applyTextPreset(textPreset)
   }, [textPreset])
 
-  useEffect(() => window.api.app.onFullscreen(setFullscreen), [])
+  useEffect(() => shell?.onFullscreen(setFullscreen), [shell])
 
   useEffect(() => {
     void boot()
   }, [boot])
 
-  useEffect(() => {
-    // Files changed outside the app (vim, git, Finder) → refresh tree/content.
-    return window.api.workspace.onChanged((paths) => {
-      void useApp.getState().handleExternal(paths)
-    })
-  }, [])
+  // Files changed outside the app (vim, git, Finder) → refresh tree/content.
+  useEffect(() => documents.watch(() => void store.getState().handleExternal()), [documents, store])
 
-  useEffect(() => {
-    return window.api.app.onCommand((id) => runCommand(id))
-  }, [])
+  useEffect(() => shell?.onCommand((id) => runCommand(store, id)), [shell, store])
 
-  // Menu → "View → Language" switches the renderer, which owns the state.
-  useEffect(() => {
-    return window.api.app.onLocale((locale) => useApp.getState().setLocale(locale))
-  }, [])
-
-  // Keep the native menu's accelerator labels in sync with the user's keymap.
-  useEffect(() => {
-    void window.api.app.setKeymap(keymap)
-  }, [keymap])
+  // The native menu can switch the language, and shows it and the shortcuts.
+  useEffect(() => shell?.onLocale((next) => store.getState().setLocale(next)), [shell, store])
+  useEffect(() => shell?.setLocale(locale), [shell, locale])
+  useEffect(() => shell?.setKeymap(keymap), [shell, keymap])
 
   useEffect(() => {
     // Don't let a switch away from the window lose the last keystrokes.
-    const flush = () => void useApp.getState().flushSave()
+    const flush = () => void store.getState().flushSave()
     window.addEventListener('blur', flush)
     document.addEventListener('visibilitychange', flush)
     return () => {
       window.removeEventListener('blur', flush)
       document.removeEventListener('visibilitychange', flush)
     }
-  }, [])
+  }, [store])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,19 +116,19 @@ export function App(): JSX.Element {
         target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA'
       if (typingInField) return
 
-      for (const command of availableCommands(window.api.readOnly)) {
+      for (const command of availableCommands(documents.readOnly)) {
         const accelerator = keymap[command.id]
         if (accelerator && matchesAccelerator(accelerator, event)) {
           event.preventDefault()
-          runCommand(command.id)
+          runCommand(store, command.id)
           return
         }
       }
-      if (event.key === 'Escape') useApp.getState().openPalette(false)
+      if (event.key === 'Escape') store.getState().openPalette(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [keymap])
+  }, [keymap, documents, store])
 
   return (
     <div

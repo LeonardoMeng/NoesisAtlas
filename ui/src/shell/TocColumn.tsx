@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { CloseIcon, ListIcon } from './Icons'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 
 /**

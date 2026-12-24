@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import type { AnnotationItem, PanelApi } from './types'
 
 export function AnnotationsPanel({ api }: { api: PanelApi }): JSX.Element {
   const t = useT()
+  const readOnly = useApp((state) => state.documents.readOnly)
   const activeRel = useApp((state) => state.activeRel)
-  const revision = useApp((state) => state.revision)
+  const reloadCount = useApp((state) => state.reloadCount)
   const [items, setItems] = useState<AnnotationItem[]>([])
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export function AnnotationsPanel({ api }: { api: PanelApi }): JSX.Element {
     const unsubscribe = api.editor.subscribe(refresh)
     return unsubscribe
     // Re-collect when the open page changes.
-  }, [api, activeRel, revision])
+  }, [api, activeRel, reloadCount])
 
   const run = (action: () => boolean): void => {
     if (action()) setItems(api.annotations.list())
@@ -50,7 +51,7 @@ export function AnnotationsPanel({ api }: { api: PanelApi }): JSX.Element {
                 <span className="panel-card__body">{item.preview}</span>
               </button>
 
-              {item.orphan && !window.api.readOnly && (
+              {item.orphan && !readOnly && (
                 <div className="panel-card__actions">
                   {item.canReanchor && (
                     <button

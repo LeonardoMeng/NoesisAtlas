@@ -6,11 +6,12 @@ import { PageEditor } from '../editor/PageEditor'
 import { HistoryPanel } from './HistoryPanel'
 import { PageMenu } from './PageMenu'
 import { TocColumn } from './TocColumn'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { formatEdited } from '../shared/i18n'
 
 export function MainPane(): JSX.Element {
+  const readOnly = useApp((state) => state.documents.readOnly)
   const doc = useApp((state) => state.doc)
   const pages = useApp((state) => state.pages)
   const activeRel = useApp((state) => state.activeRel)
@@ -19,9 +20,10 @@ export function MainPane(): JSX.Element {
   const renamePage = useApp((state) => state.renamePage)
   const createPage = useApp((state) => state.createPage)
   const chooseWorkspace = useApp((state) => state.chooseWorkspace)
-  const revision = useApp((state) => state.revision)
+  const reloadCount = useApp((state) => state.reloadCount)
   const conflict = useApp((state) => state.conflict)
   const reloadActive = useApp((state) => state.reloadActive)
+  const overwriteExternal = useApp((state) => state.overwriteExternal)
   const draft = useApp((state) => state.draft)
   const takeDraft = useApp((state) => state.takeDraft)
   const dropDraft = useApp((state) => state.dropDraft)
@@ -101,6 +103,9 @@ export function MainPane(): JSX.Element {
           <button className="banner__action" type="button" onClick={() => void reloadActive()}>
             {t('banner.loadDisk')}
           </button>
+          <button className="banner__action" type="button" onClick={() => void overwriteExternal()}>
+            {t('banner.keepMine')}
+          </button>
         </div>
       )}
 
@@ -114,7 +119,7 @@ export function MainPane(): JSX.Element {
               ref={titleRef}
               key={doc.relPath}
               className="doc__title"
-              contentEditable={!window.api.readOnly}
+              contentEditable={!readOnly}
               suppressContentEditableWarning
               spellCheck={false}
               onBlur={(event) => {
@@ -132,7 +137,7 @@ export function MainPane(): JSX.Element {
             </h1>
             <PageEditor
               relPath={doc.relPath}
-              revision={revision}
+              reloadCount={reloadCount}
               markdown={doc.markdown}
               onChange={updateMarkdown}
               onBlocks={setBlockCount}
@@ -145,7 +150,7 @@ export function MainPane(): JSX.Element {
             <div className="doc-empty">
             <div className="doc-empty__title">{t('page.empty.title')}</div>
             <div className="doc-empty__actions">
-              {!window.api.readOnly && (
+              {!readOnly && (
                 <button className="doc-empty__btn" type="button" onClick={() => void createPage(null)}>
                   {t('page.empty.new')}
                 </button>

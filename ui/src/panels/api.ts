@@ -1,5 +1,5 @@
 import { translate } from '../shared/i18n'
-import { useApp } from '../store'
+import type { AppStore } from '../store'
 import { getCurrentEditor } from '../editor/current'
 import { flashBlock } from '../editor/FlashHighlight'
 import type { PanelApi, PanelAnchor, AnnotationItem } from './types'
@@ -7,16 +7,16 @@ import { newBlockId } from '../editor/BlockId'
 import type { Node as PMNode } from '@tiptap/pm/model'
 
 /** Host implementation of the panel contract. Swappable for an iframe bridge. */
-export function createPanelApi(): PanelApi {
+export function createPanelApi(store: AppStore): PanelApi {
   return {
     pages: {
-      list: () => window.api.pages.scan(),
-      read: (relPath) => window.api.pages.read(relPath),
+      list: () => store.getState().documents.list(),
+      read: (relPath) => store.getState().documents.read(relPath),
     },
 
     editor: {
       current: () => {
-        const state = useApp.getState()
+        const state = store.getState()
         const editor = getCurrentEditor()
         const selectionText = editor
           ? editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, ' ')
@@ -38,7 +38,7 @@ export function createPanelApi(): PanelApi {
 
       reveal: async (anchor: PanelAnchor) => {
 
-        const state = useApp.getState()
+        const state = store.getState()
         if (anchor.relPath && state.activeRel !== anchor.relPath) {
           await state.openPage(anchor.relPath)
           await new Promise((resolve) => setTimeout(resolve, 250))
@@ -95,11 +95,11 @@ export function createPanelApi(): PanelApi {
     },
 
     nav: {
-      openPage: (relPath) => useApp.getState().openPage(relPath),
+      openPage: (relPath) => store.getState().openPage(relPath),
     },
 
     ui: {
-      notify: (message) => console.info('[panel]', translate(useApp.getState().locale, 'app.name'), message),
+      notify: (message) => console.info('[panel]', translate(store.getState().locale, 'app.name'), message),
     },
   }
 }

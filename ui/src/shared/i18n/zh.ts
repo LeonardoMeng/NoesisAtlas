@@ -39,6 +39,7 @@ export const zh = {
   'banner.discard': '丢弃',
   'banner.external': '磁盘上的这一页被外部修改了',
   'banner.loadDisk': '载入磁盘版本',
+  'banner.keepMine': '保留我的修改',
 
   'menu.appearance': '外观与布局',
   'menu.versionHistory': '版本历史',

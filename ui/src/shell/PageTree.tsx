@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { JSX } from 'react'
 import { findPage, type DocStructure, type PageNode } from '../notes'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { ChevronRightIcon, LevelIcon, PageGlyphIcon, PageLevelIcon } from './Icons'
 
@@ -50,7 +50,6 @@ interface BuildContext {
   expanded: Record<string, boolean>
   activeRel: string | null
   liveOutline: OutlineItem[]
-  outlines: Record<string, OutlineItem[]>
   structures: Record<string, DocStructure>
 }
 
@@ -91,7 +90,7 @@ function buildRows(
 
     // Prefer the live editor outline (instant while typing), but fall back to
     // the parsed one so the first paint after launch is already correct.
-    const stored = structure?.headings ?? ctx.outlines[node.relPath] ?? []
+    const stored = structure?.headings ?? []
     // The live outline comes from the editor and carries no link targets, so
     // merge them back in from the parsed structure — otherwise a heading that
     // is a page link is not recognised while its page is open.
@@ -151,7 +150,7 @@ function buildRows(
      */
     const nestedHeadings = (page: PageNode): HeadingRow[] => {
       const pageStructure = ctx.structures[page.relPath]
-      const pageHeadings = pageStructure?.headings ?? ctx.outlines[page.relPath] ?? []
+      const pageHeadings = pageStructure?.headings ?? []
       return pageHeadings
         .map((item, index) => ({ item, index }))
         .filter(({ item }) => ctx.levels.includes(item.level))
@@ -271,15 +270,13 @@ export function PageTree(): JSX.Element {
   const createPage = useApp((s) => s.createPage)
   const createSubpage = useApp((s) => s.createSubpage)
   const outline = useApp((s) => s.outline)
-  const outlines = useApp((s) => s.outlines)
   const structures = useApp((s) => s.structures)
-  const loadOutline = useApp((s) => s.loadOutline)
   const loadStructure = useApp((s) => s.loadStructure)
   const scrollToHeading = useApp((s) => s.scrollToHeading)
   const docVersion = useApp((s) => s.docVersion)
   const levels = useApp((s) => s.outlineLevels)
   const t = useT()
-  const { readOnly } = window.api
+  const readOnly = useApp((s) => s.documents.readOnly)
 
   const [renaming, setRenaming] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -293,7 +290,6 @@ export function PageTree(): JSX.Element {
     expanded,
     activeRel,
     liveOutline: outline,
-    outlines,
     structures,
   })
 
@@ -318,10 +314,9 @@ export function PageTree(): JSX.Element {
     }
 
     for (const relPath of targets) {
-      void loadOutline(relPath)
       void loadStructure(relPath)
     }
-  }, [expanded, activeRel, docVersion, loadOutline, loadStructure])
+  }, [expanded, activeRel, docVersion, loadStructure])
 
   const isDescendant = (candidate: string, ancestor: string): boolean =>
     candidate === ancestor || candidate.startsWith(`${ancestor}/`)

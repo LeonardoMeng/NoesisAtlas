@@ -1,5 +1,5 @@
 import { Node } from '@tiptap/core'
-import { useApp } from '../store'
+import type { AppStore } from '../store'
 
 /**
  * A sub-page link, as an inline atom.
@@ -16,13 +16,17 @@ export interface PageLinkAttrs {
   title: string
 }
 
-export const PageLink = Node.create({
+export const PageLink = Node.create<{ store: AppStore | null }>({
   name: 'pageLink',
   group: 'inline',
   inline: true,
   atom: true,
   selectable: true,
   draggable: false,
+
+  addOptions() {
+    return { store: null }
+  },
 
   addAttributes() {
     return {
@@ -66,6 +70,8 @@ export const PageLink = Node.create({
    * the file is renamed, every reference is rewritten, and the atom follows.
    */
   addNodeView() {
+    const { store } = this.options
+    if (!store) throw new Error('PageLink needs the app store')
     return ({ node, editor, getPos }) => {
       const dom = document.createElement('span')
       dom.className = 'nb-pagelink-node'
@@ -91,7 +97,7 @@ export const PageLink = Node.create({
         const title = value.trim()
         try {
           if (title && title !== current.title) {
-            const nextRel = await useApp.getState().renamePage(current.relPath, title)
+            const nextRel = await store.getState().renamePage(current.relPath, title)
             const pos = typeof getPos === 'function' ? getPos() : null
             if (typeof pos === 'number') {
               editor.view.dispatch(
@@ -185,7 +191,7 @@ export const PageLink = Node.create({
       let clickTimer: number | null = null
       const open = (): void => {
         const current = node.attrs as { relPath: string; title: string }
-        void useApp.getState().openPage(decodeURIComponent(current.relPath).replace(/^\.\//, ''))
+        void store.getState().openPage(decodeURIComponent(current.relPath).replace(/^\.\//, ''))
       }
 
       dom.addEventListener('click', (event) => {

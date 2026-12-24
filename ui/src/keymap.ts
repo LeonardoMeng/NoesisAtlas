@@ -17,7 +17,6 @@ export function persistKeymap(keymap: Keymap): void {
   } catch {
     // quota / private mode — shortcuts still work for this session
   }
-  void window.api.app.setKeymap(keymap)
 }
 
 export function defaultKeymap(): Keymap {

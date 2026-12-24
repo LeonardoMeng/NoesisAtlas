@@ -1,10 +1,11 @@
 import type { JSX } from 'react'
 import { PageTree } from './PageTree'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { FolderIcon, HomeIcon, NoesisMark, PlusIcon, SearchIcon } from './Icons'
 
 export function Sidebar({ width }: { width: number }): JSX.Element {
+  const readOnly = useApp((state) => state.documents.readOnly)
   const openPalette = useApp((state) => state.openPalette)
   const pages = useApp((state) => state.pages)
   const workspaceName = useApp((state) => state.workspaceName)
@@ -37,7 +38,7 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
         <div className="sidebar__panel">
           <div className="sidebar__section" title={workspaceName}>
             <span className="sidebar__section-name">{workspaceName || t('sidebar.private')}</span>
-            {!window.api.readOnly && (
+            {!readOnly && (
               <span className="sidebar__section-actions">
                 <button
                   type="button"

@@ -4,7 +4,8 @@ import type { Editor } from '@tiptap/react'
 import type { MessageKey } from '../shared/i18n'
 import { useT } from '../i18n'
 import { translate } from '../shared/i18n'
-import { useApp } from '../store'
+import type { AppStore } from '../store'
+import { useAppStore } from '../store-context'
 import { STYLE_PRESETS } from '../shared/styles'
 import { applyStylePreset, insertAnnotationAtCursor } from './current'
 import type { StylePreset } from '../shared/styles'
@@ -182,11 +183,11 @@ interface SlashItem {
   labelKey: MessageKey
   hintKey: MessageKey
   glyph: string
-  run: (editor: Editor) => void
+  run: (editor: Editor, store: AppStore) => void
 }
 
-function insertStyledParagraph(editor: Editor, preset: StylePreset): void {
-  const text = translate(useApp.getState().locale, 'style.sample')
+function insertStyledParagraph(editor: Editor, store: AppStore, preset: StylePreset): void {
+  const text = translate(store.getState().locale, 'style.sample')
   const marks: NonNullable<JSONContent['marks']> = [
     { type: 'styling', attrs: { color: preset.color, background: preset.background } },
   ]
@@ -238,12 +239,12 @@ const SLASH_ITEMS: SlashItem[] = [
     labelKey: 'editor.slash.page',
     hintKey: 'editor.slash.pageHint',
     glyph: '📄',
-    run: (editor) => {
-      const state = useApp.getState()
+    run: (editor, store) => {
+      const state = store.getState()
       const parent = state.activeRel
       if (!parent) return
       void (async () => {
-        const node = await useApp.getState().createChildPage(parent, 'Untitled')
+        const node = await store.getState().createChildPage(parent, 'Untitled')
         if (!node) return
         editor
           .chain()
@@ -268,12 +269,13 @@ const STYLE_ITEMS: SlashItem[] = STYLE_PRESETS.map((preset) => ({
   labelKey: preset.labelKey,
   hintKey: 'editor.slash.styleHint',
   glyph: '🖍',
-  run: (editor) => insertStyledParagraph(editor, preset),
+  run: (editor, store) => insertStyledParagraph(editor, store, preset),
 }))
 
 SLASH_ITEMS.push(...STYLE_ITEMS)
 
 export function SlashMenu({ editor }: { editor: Editor | null }): JSX.Element | null {
+  const store = useAppStore()
   const [state, setState] = useState<{ query: string; point: Point; start: number } | null>(null)
   const [cursor, setCursor] = useState(0)
   const stateRef = useRef(state)
@@ -344,13 +346,13 @@ export function SlashMenu({ editor }: { editor: Editor | null }): JSX.Element | 
         const from = state.start
         const to = editor.state.selection.from
         editor.chain().focus().deleteRange({ from, to }).run()
-        item.run(editor)
+        item.run(editor, store)
         setState(null)
       }
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [state, editor, items, cursor, close])
+  }, [state, editor, items, cursor, close, store])
 
   if (!state || items.length === 0) return null
 
@@ -368,7 +370,7 @@ export function SlashMenu({ editor }: { editor: Editor | null }): JSX.Element | 
             const from = state.start
             const to = editor ? editor.state.selection.from : from
             editor?.chain().focus().deleteRange({ from, to }).run()
-            item.run(editor as Editor)
+            item.run(editor as Editor, store)
             setState(null)
           }}
         >

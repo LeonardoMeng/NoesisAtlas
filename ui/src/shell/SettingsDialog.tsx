@@ -8,10 +8,11 @@ import {
   type Keymap,
 } from '../shared/commands'
 import { findConflict } from '../keymap'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 
 export function SettingsDialog(): JSX.Element | null {
+  const readOnly = useApp((state) => state.documents.readOnly)
   const open = useApp((state) => state.settingsOpen)
   const keymap = useApp((state) => state.keymap)
   const setKeymap = useApp((state) => state.setKeymap)
@@ -76,7 +77,7 @@ export function SettingsDialog(): JSX.Element | null {
         </header>
 
         <div className="settings__list">
-          {availableCommands(window.api.readOnly).map((command) => (
+          {availableCommands(readOnly).map((command) => (
             <div key={command.id} className="settings__row">
               <span className="settings__label">{t(command.labelKey)}</span>
               <button

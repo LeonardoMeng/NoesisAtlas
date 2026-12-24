@@ -18,7 +18,7 @@ import { InlineMath, MathBlock } from './Math'
 import { mergeAttributes, type Extensions } from '@tiptap/core'
 import { resolveImageSrc } from './images'
 import { translate } from '../shared/i18n'
-import { useApp } from '../store'
+import type { AppStore } from '../store'
 
 /**
  * Renders stored relative paths through the asset scheme; the doc keeps the
@@ -38,38 +38,40 @@ const LocalImage = Image.extend({
  * feel like Notion (DOM shape, task lists, images, placeholders) is configured
  * or added here.
  */
-export const editorExtensions: Extensions = [
-  StarterKit.configure({
-    heading: { levels: [1, 2, 3] },
-    link: {
-      openOnClick: false,
-      autolink: true,
-      HTMLAttributes: { rel: 'noreferrer', target: '_blank' },
-    },
-    codeBlock: false, // replaced by CodeBlock (syntax highlighting)
-  }),
-  TaskList,
-  TaskItem.configure({ nested: true }),
-  LocalImage.configure({ inline: false, allowBase64: true }),
-  Highlight,
-  Styling,
-  BlockId,
-  UniqueBlockIds,
-  PageLink,
-  CodeBlock,
-  PageLinkStyle,
-  FlashHighlight,
-  Annotation,
-  InlineMath,
-  MathBlock,
-  Callout,
-  TableKit.configure({ table: { resizable: false } }),
-  Placeholder.configure({
-    placeholder: ({ node }) => {
-      const locale = useApp.getState().locale
-      if (node.type.name === 'heading') return translate(locale, 'editor.placeholderHeading')
-      return translate(locale, 'editor.placeholder')
-    },
-    includeChildren: true,
-  }),
-]
+export function createEditorExtensions(store: AppStore): Extensions {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3] },
+      link: {
+        openOnClick: false,
+        autolink: true,
+        HTMLAttributes: { rel: 'noreferrer', target: '_blank' },
+      },
+      codeBlock: false, // replaced by CodeBlock (syntax highlighting)
+    }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    LocalImage.configure({ inline: false, allowBase64: true }),
+    Highlight,
+    Styling,
+    BlockId,
+    UniqueBlockIds,
+    PageLink.configure({ store }),
+    CodeBlock,
+    PageLinkStyle,
+    FlashHighlight,
+    Annotation,
+    InlineMath,
+    MathBlock,
+    Callout,
+    TableKit.configure({ table: { resizable: false } }),
+    Placeholder.configure({
+      placeholder: ({ node }) => {
+        const locale = store.getState().locale
+        if (node.type.name === 'heading') return translate(locale, 'editor.placeholderHeading')
+        return translate(locale, 'editor.placeholder')
+      },
+      includeChildren: true,
+    }),
+  ]
+}

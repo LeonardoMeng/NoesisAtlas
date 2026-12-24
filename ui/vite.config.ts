@@ -5,6 +5,5 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    setupFiles: ["./src/dev/install-memory-api.ts"],
   },
 });

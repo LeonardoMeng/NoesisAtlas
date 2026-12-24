@@ -1,13 +1,14 @@
 import type { JSX } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import type { SearchHit } from '../api'
+import type { SearchHit } from '../documents'
 import { SearchIcon } from './Icons'
-import { useApp } from '../store'
+import { useApp } from '../store-context'
 import { useT } from '../i18n'
 
 export function SearchPalette(): JSX.Element | null {
   const open = useApp((state) => state.paletteOpen)
   const openPalette = useApp((state) => state.openPalette)
+  const documents = useApp((state) => state.documents)
   const openPage = useApp((state) => state.openPage)
   const t = useT()
 
@@ -32,7 +33,7 @@ export function SearchPalette(): JSX.Element | null {
     if (!open) return
     let cancelled = false
     const timer = setTimeout(async () => {
-      const result = await window.api.search(query)
+      const result = await documents.search(query)
       if (cancelled) return
       setHits(result)
       setHitsQuery(query)
@@ -42,7 +43,7 @@ export function SearchPalette(): JSX.Element | null {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [query, open])
+  }, [query, open, documents])
 
   if (!open) return null
 
@@ -52,7 +53,7 @@ export function SearchPalette(): JSX.Element | null {
    */
   const resolveHits = async (): Promise<SearchHit[]> => {
     if (hitsQuery === query) return hits
-    const fresh = await window.api.search(query)
+    const fresh = await documents.search(query)
     setHits(fresh)
     setHitsQuery(query)
     return fresh
