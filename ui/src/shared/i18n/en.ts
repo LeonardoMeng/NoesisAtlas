@@ -162,6 +162,23 @@ export const en = {
   'editor.slash.mathHint': 'Block formula ($$…$$)',
   'editor.block.delete': 'Delete block',
   'editor.block.cancel': 'Cancel',
+
+  'native.about': 'About {name}',
+  'native.hide': 'Hide',
+  'native.hideOthers': 'Hide Others',
+  'native.unhide': 'Show All',
+  'native.quit': 'Quit',
+  'native.file': 'File',
+  'native.edit': 'Edit',
+  'native.view': 'View',
+  'native.window': 'Window',
+  'native.closeWindow': 'Close window',
+  'native.actualSize': 'Actual Size',
+  'native.zoomIn': 'Zoom In',
+  'native.zoomOut': 'Zoom Out',
+  'native.fullscreen': 'Toggle Full Screen',
+  'native.language': 'Language',
+  'native.openDialogTitle': 'Open notes folder',
 } as const
 
 export type MessageKey = keyof typeof en

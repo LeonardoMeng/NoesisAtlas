@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,6 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@noesis/core": "0.0.0",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-code-block-lowlight": "^3.35.1",
     "@tiptap/extension-drag-handle-react": "^3.35.1",

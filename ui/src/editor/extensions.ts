@@ -2,7 +2,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import TaskItem from '@tiptap/extension-task-item'
 import TaskList from '@tiptap/extension-task-list'
-import Image from '@tiptap/extension-image'
+import Image, { type ImageOptions } from '@tiptap/extension-image'
 import Highlight from '@tiptap/extension-highlight'
 import { TableKit } from '@tiptap/extension-table'
 import { Callout } from './Callout'
@@ -21,14 +21,18 @@ import { translate } from '../shared/i18n'
 import type { AppStore } from '../store'
 
 /**
- * Renders stored relative paths through the asset scheme; the doc keeps the
- * relative path, so saving never bakes in a machine-specific absolute URL.
+ * Shows workspace images; the doc keeps the relative path, so saving never
+ * bakes in a machine-specific address.
  */
-const LocalImage = Image.extend({
+const LocalImage = Image.extend<ImageOptions & { store: AppStore | null }>({
   renderHTML({ HTMLAttributes }) {
+    const src = String(HTMLAttributes.src ?? '')
+    const { store } = this.options
     return [
       'img',
-      mergeAttributes(HTMLAttributes, { src: resolveImageSrc(String(HTMLAttributes.src ?? '')) }),
+      mergeAttributes(HTMLAttributes, {
+        src: store ? resolveImageSrc(store.getState().documents, src) : src,
+      }),
     ]
   },
 })
@@ -51,7 +55,7 @@ export function createEditorExtensions(store: AppStore): Extensions {
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    LocalImage.configure({ inline: false, allowBase64: true }),
+    LocalImage.configure({ store, inline: false, allowBase64: true }),
     Highlight,
     Styling,
     BlockId,

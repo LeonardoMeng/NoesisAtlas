@@ -61,7 +61,7 @@ for (const factory of factories) {
           firstRevision,
         );
         expect(secondRevision).not.toBe(firstRevision);
-        expect(await vault.read("notes/a.md")).toEqual({
+        expect(await vault.read("notes/a.md")).toMatchObject({
           bytes: encoder.encode("two"),
           revision: secondRevision,
         });

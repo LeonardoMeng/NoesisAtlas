@@ -5,6 +5,7 @@ import {
   readFile,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
@@ -28,8 +29,15 @@ export class NodeLocalVault implements Vault {
   async read(path: string): Promise<VaultFile | null> {
     const absolute = this.resolveInside(path);
     try {
-      const bytes = await readFile(absolute);
-      return { bytes: new Uint8Array(bytes), revision: revisionOf(bytes) };
+      const [bytes, { mtimeMs }] = await Promise.all([
+        readFile(absolute),
+        stat(absolute),
+      ]);
+      return {
+        bytes: new Uint8Array(bytes),
+        revision: revisionOf(bytes),
+        modifiedAt: mtimeMs,
+      };
     } catch (error) {
       if (isErrno(error, "ENOENT")) {
         return null;

@@ -4,6 +4,8 @@ export type Revision = string;
 export interface VaultFile {
   bytes: Uint8Array;
   revision: Revision;
+  /** Milliseconds since the epoch, where the backend knows it. */
+  modifiedAt?: number;
 }
 
 export interface VaultEntry {

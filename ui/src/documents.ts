@@ -57,6 +57,8 @@ export interface DocumentClient {
   list(): Promise<PageNode[]>
   read(relPath: string): Promise<PageDocument>
   search(query: string): Promise<SearchHit[]>
+  /** An address the page can load a workspace image from. */
+  imageUrl(relPath: string): string
 
   /** Writes only while the page is still at `ifRevision`; a missing page is a conflict. */
   save(relPath: string, content: PageContent, ifRevision: Revision): Promise<SaveResult>

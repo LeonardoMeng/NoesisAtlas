@@ -1,9 +1,10 @@
+import type { DocumentClient } from '../documents'
+
 /**
  * Images are stored relative to the workspace (`images/ab12cd.png`) so the
- * markdown stays portable, and displayed through the `nlfile://` scheme.
+ * Markdown stays portable; the client knows where the bytes are.
  */
-export function resolveImageSrc(src: string): string {
-  if (!src) return src
-  if (/^(?:https?:|data:|blob:|nlfile:|file:)/i.test(src)) return src
-  return `nlfile://local/${encodeURI(src.replace(/^\.?\//, ''))}`
+export function resolveImageSrc(documents: DocumentClient, src: string): string {
+  if (!src || /^[a-z][a-z\d+.-]*:/i.test(src)) return src
+  return documents.imageUrl(src.replace(/^\.?\//, ''))
 }

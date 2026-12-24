@@ -1,0 +1,31 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import type { DesktopShell } from './desktop-shell'
+import type { DocumentClient } from './documents'
+import { createAppStore } from './store'
+import { AppStoreProvider } from './store-context'
+import { applyTextPreset } from './typography'
+import 'katex/dist/katex.min.css'
+import './styles/app.css'
+import './styles/editor.css'
+
+/** Starts the UI in `#root`. Every platform's entry point calls this. */
+export function mountApp(documents: DocumentClient, shell?: DesktopShell): void {
+  const store = createAppStore(documents)
+
+  // Theme first, so the first paint already has the right tokens (no flash).
+  applyTextPreset(store.getState().textPreset)
+  document.documentElement.lang = store.getState().locale === 'zh' ? 'zh-CN' : 'en'
+
+  const container = document.getElementById('root')
+  if (!container) throw new Error('root element missing')
+
+  createRoot(container).render(
+    <StrictMode>
+      <AppStoreProvider value={store}>
+        <App shell={shell} />
+      </AppStoreProvider>
+    </StrictMode>,
+  )
+}

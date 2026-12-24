@@ -5,11 +5,13 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "ui"
+    "ui",
+    "apps/*"
   ],
   "scripts": {
     "dev": "npm run dev --workspace @noesis/cli",
     "dev:ui": "npm run dev --workspace @noesis/ui",
+    "dev:desktop": "npm run dev --workspace @noesis/desktop",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
