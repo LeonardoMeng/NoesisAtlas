@@ -2491,18 +2491,11 @@ body.is-resizing {
   color: var(--nb-color-text-muted);
 }
 
-.chatpanel__title,
-.chatpanel__point {
+.chatpanel__title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.chatpanel__point {
-  padding: 4px 7px;
-  font-size: var(--nb-font-ui);
-  color: var(--nb-color-text);
 }
 
 .chatpanel__empty {

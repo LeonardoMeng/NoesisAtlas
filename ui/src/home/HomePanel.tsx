@@ -1,9 +1,9 @@
 import { joinTopics } from '@noesis/core'
 import type { JSX } from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useChat } from '../chat/context'
 import { useT } from '../i18n'
-import { HomeIcon, ListIcon, ReviewIcon } from '../shell/Icons'
+import { HomeIcon, ListIcon, PlusIcon, ReviewIcon } from '../shell/Icons'
 import { useApp } from '../store-context'
 import { countLayers, groupByDomain } from './overview'
 
@@ -39,17 +39,48 @@ export function HomeNav(): JSX.Element {
   )
 }
 
-/** The sidebar while Home is open: jump to a domain in the matrix. */
+/** The sidebar while Home is open: jump to a domain in the matrix, or add a point. */
 export function HomePanel(): JSX.Element {
   const t = useT()
   const points = useChat((state) => state.points)
   const mastery = useChat((state) => state.mastery)
+  const addPoint = useChat((state) => state.addPoint)
+  const [adding, setAdding] = useState(false)
   const groups = useMemo(() => groupByDomain(joinTopics(points, mastery)), [points, mastery])
 
   return (
     <div className="chatpanel">
       <HomeNav />
-      <div className="sidebar__section">{t('home.domains')}</div>
+      <div className="sidebar__section">
+        <span className="sidebar__section-name">{t('home.domains')}</span>
+        <span className="sidebar__section-actions">
+          <button
+            type="button"
+            className="iconbtn iconbtn--sm"
+            title={t('home.addPoint')}
+            aria-label={t('home.addPoint')}
+            onClick={() => setAdding(true)}
+          >
+            <PlusIcon size={14} />
+          </button>
+        </span>
+      </div>
+      {adding && (
+        <input
+          className="chatpanel__input"
+          autoFocus
+          placeholder={t('home.pointTitle')}
+          onBlur={() => setAdding(false)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'Escape') setAdding(false)
+            if (event.key !== 'Enter') return
+            const title = event.currentTarget.value.trim()
+            setAdding(false)
+            if (title) void addPoint(title)
+          }}
+        />
+      )}
       {groups.map(({ name, topics }) => {
         const { review } = countLayers(topics)
         return (
