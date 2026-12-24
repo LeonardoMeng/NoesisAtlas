@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRightIcon, ClockIcon, SlidersIcon } from './Icons'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
-import { LOCALES } from '../shared/i18n'
 import { TEXT_PRESETS, type TextPresetId } from '../typography'
 
 /**
@@ -27,8 +26,6 @@ export function PageMenu(): JSX.Element {
   const setTextPreset = useApp((state) => state.setTextPreset)
 
   const t = useT()
-  const locale = useApp((state) => state.locale)
-  const setLocale = useApp((state) => state.setLocale)
   const presets = Object.entries(TEXT_PRESETS) as [TextPresetId, (typeof TEXT_PRESETS)[TextPresetId]][]
 
   useEffect(() => {
@@ -142,23 +139,6 @@ export function PageMenu(): JSX.Element {
                       onClick={() => setTextPreset(id)}
                     >
                       {t(preset.labelKey)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pagemenu__row">
-                <span className="pagemenu__label">{t('menu.language')}</span>
-                <div className="segmented">
-                  {LOCALES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`segmented__item${locale === item.id ? ' is-active' : ''}`}
-                      aria-pressed={locale === item.id}
-                      onClick={() => setLocale(item.id)}
-                    >
-                      {item.label}
                     </button>
                   ))}
                 </div>

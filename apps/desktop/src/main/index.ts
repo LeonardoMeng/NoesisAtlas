@@ -46,6 +46,7 @@ function setWorkspace(path: string): boolean {
     notes: next.notes,
     model,
     deviceId: deviceId(),
+    language: () => locale,
     onUpdate: (chatId, update) => send("chat:update", { chatId, update }),
   });
   return true;

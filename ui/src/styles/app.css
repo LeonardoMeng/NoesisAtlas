@@ -1814,6 +1814,22 @@ kbd {
   color: var(--nb-color-text-muted);
 }
 
+.settings__section {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--nb-color-border);
+}
+
+.settings__section--keys {
+  align-items: flex-start;
+  padding-bottom: 6px;
+  border-bottom: 0;
+}
+
 .settings__link {
   flex: 0 0 auto;
   font-size: var(--nb-font-small);
@@ -2169,6 +2185,10 @@ body.is-resizing {
   gap: 8px;
   height: 40px;
   padding: 0 4px;
+}
+
+.sidebar__settings {
+  margin-left: auto;
 }
 
 .sidebar__brand-name {

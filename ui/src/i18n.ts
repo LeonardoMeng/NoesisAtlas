@@ -4,7 +4,7 @@ import { useApp } from './store-context'
 
 export type Translate = (key: MessageKey, vars?: Vars) => string
 
-/** Bound translator for the current UI language. */
+/** Bound translator for the current language. */
 export function useT(): Translate {
   const locale = useApp((state) => state.locale)
   return useMemo(() => (key: MessageKey, vars?: Vars) => translate(locale, key, vars), [locale])

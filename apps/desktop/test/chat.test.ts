@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ModelEvent, ModelProvider, ModelRequest } from "@noesis/core";
+import type { Language, ModelEvent, ModelProvider, ModelRequest } from "@noesis/core";
 import type { ChatUpdate } from "@noesis/ui/chat/client";
 import { createVaultNotes } from "@noesis/ui/notes/vault-notes";
 import { NodeLocalVault } from "@noesis/vault";
@@ -12,6 +12,7 @@ let root: string;
 let vault: NodeLocalVault;
 let updates: ChatUpdate[];
 let requests: ModelRequest[];
+let language: Language;
 
 const NOTE = "# QKV\n\nQuery asks, key answers.";
 
@@ -21,6 +22,7 @@ beforeEach(async () => {
   vault = new NodeLocalVault(root);
   updates = [];
   requests = [];
+  language = "en";
 });
 
 afterEach(() => rm(root, { recursive: true }));
@@ -38,6 +40,7 @@ function makeChat(...scripts: ModelEvent[][]): Chat {
     notes: createVaultNotes(vault),
     model: { name: "test", provider },
     deviceId: "test-device",
+    language: () => language,
     onUpdate: (_chatId, update) => updates.push(update),
   });
 }
@@ -225,6 +228,15 @@ it("lets the tutor read the record as Home shows it, without what was retracted"
   expect((await chat.mastery())[0]?.layers[2]?.status).toBe("unknown");
 });
 
+it("teaches in the chosen language from the next message on", async () => {
+  const chat = makeChat(say("Hi"), say("你好"));
+  await chat.send("one", "你好");
+  language = "zh";
+  await chat.send("one", "Hello");
+  expect(requests[0]?.instructions).toContain("Write everything in English");
+  expect(requests[1]?.instructions).toContain("Write everything in Simplified Chinese");
+});
+
 it("offers the learning tools only once there is a knowledge point", async () => {
   const chat = makeChat(say("Hi"), say("Hi"));
   const offered = (index: number) => requests[index]?.tools.map((tool) => tool.name);
@@ -258,6 +270,7 @@ it("stops a turn, refuses a second one meanwhile, and can go on afterwards", asy
     notes: createVaultNotes(vault),
     model: { name: "test", provider },
     deviceId: "test-device",
+    language: () => language,
     onUpdate: () => {},
   });
   const turn = chat.send("one", "Hello");

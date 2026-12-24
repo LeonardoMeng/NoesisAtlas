@@ -30,7 +30,8 @@ function readDraft(relPath: string): { markdown: string; at: number } | null {
   }
 }
 
-const LOCALE_KEY = 'noesis:locale'
+// Not the older 'noesis:locale': that choice covered only the UI, this one also the tutor.
+const LOCALE_KEY = 'noesis:language'
 const LAYOUT_KEY = 'noesis:layout'
 const SIDEBAR_MIN = 200
 const SIDEBAR_MAX = 380

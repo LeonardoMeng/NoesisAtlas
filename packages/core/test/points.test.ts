@@ -60,6 +60,8 @@ it("lists points in learning order and keeps their details", async () => {
   expect(points.map((point) => point.id)).toEqual(["vectors", "attention", "added-later"]);
   expect(points[1]).toEqual(attention);
   expect(buildInstructions(points)).toContain("- attention: Attention (covers QKV)");
+  expect(buildInstructions(points)).toContain("Write everything in English");
+  expect(buildInstructions([], [], "zh")).toContain("Write everything in Simplified Chinese");
 
   await save({ id: "bad", title: "Bad", keyPoints: ["QKV"] });
   await expect(loadPoints(vault)).rejects.toThrow("bad.json");

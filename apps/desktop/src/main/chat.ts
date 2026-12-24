@@ -14,6 +14,7 @@ import {
   SessionLog,
   ToolRegistry,
   type EvidenceHistory,
+  type Language,
   type Point,
   type PointMastery,
   type RetractArgs,
@@ -32,6 +33,8 @@ export interface ChatOptions {
   notes: VaultNotes;
   model: Model | null;
   deviceId: string;
+  /** Read at every turn, so a new choice applies from the next message. */
+  language: () => Language;
   onUpdate: (chatId: string, update: ChatUpdate) => void;
 }
 
@@ -123,7 +126,7 @@ export class Chat {
   }
 
   async send(chatId: string, text: string): Promise<TurnOutcome> {
-    const { model, notes, onUpdate } = this.options;
+    const { model, notes, language, onUpdate } = this.options;
     if (!model) {
       return { status: "failed", message: "No model is configured" };
     }
@@ -168,7 +171,7 @@ export class Chat {
         model: model.provider,
         session,
         userInput: text,
-        instructions: `${buildInstructions(points, misconceptions)}\n\n${NOTE_RULES}`,
+        instructions: `${buildInstructions(points, misconceptions, language())}\n\n${NOTE_RULES}`,
         tools,
         signal: controller.signal,
         onSessionEvent: async (stored) => {

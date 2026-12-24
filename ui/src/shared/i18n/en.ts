@@ -55,7 +55,6 @@ export const en = {
   'menu.outline': 'Table of contents',
   'menu.fontSize': 'Text size',
   'menu.outlineLevels': 'Outline levels',
-  'menu.language': 'Language',
   'size.small': 'Small',
   'size.default': 'Default',
   'size.large': 'Large',
@@ -91,9 +90,12 @@ export const en = {
   'search.empty': 'No matching pages',
   'search.escape': 'esc',
 
-  // ---- keyboard settings ------------------------------------------------
-  'settings.title': 'Keyboard shortcuts',
-  'settings.subtitle': 'Click a key to rebind. A modifier (⌘ / ⌃ / ⌥) is required.',
+  // ---- settings ---------------------------------------------------------
+  'settings.title': 'Settings',
+  'settings.language': 'Language',
+  'settings.languageHint': 'For the app, the tutor’s replies and what it records.',
+  'settings.shortcuts': 'Keyboard shortcuts',
+  'settings.shortcutsHint': 'Click a key to rebind. A modifier (⌘ / ⌃ / ⌥) is required.',
   'settings.reset': 'Restore defaults',
   'settings.done': 'Done',
   'settings.recording': 'Press keys…',
@@ -113,7 +115,7 @@ export const en = {
   'command.insertAnnotation': 'Insert annotation',
   'editor.slash.annotation': 'Annotation',
   'editor.slash.annotationHint': 'Explain this block in a collapsible note',
-  'command.settings': 'Keyboard shortcuts…',
+  'command.settings': 'Settings…',
 
   // ---- inline styles ----------------------------------------------------
   'style.mark': 'Highlight (red on yellow)',

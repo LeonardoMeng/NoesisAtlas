@@ -3,6 +3,20 @@ import type { Point } from "./points";
 
 const BASE = "You are NoesisAtlas, a learning agent.";
 
+/** The language the tutor teaches in. The learner sets it for the whole app. */
+export type Language = "en" | "zh";
+
+const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  zh: "Simplified Chinese",
+};
+
+const languageRules = (
+  language: Language,
+): string => `Write everything in ${LANGUAGE_NAMES[language]}: replies, questions, feedback, and the text you pass to tools. Do this whatever language the learner, earlier messages, the notes or the knowledge points use. Only a request from the learner to use another language changes this. Two exceptions:
+- Copy the learner's words, note text and links exactly; never translate a quote.
+- Text you propose for a note is in the language that note is written in, unless the learner asks otherwise.`;
+
 const EVIDENCE_RULES = `When the learner's latest message answers a question you asked, call record_evidence first, then give feedback and at most one next question.
 - Do not record questions, small talk, requests or repeated messages.
 - If one answer shows two knowledge points, call it once for each.
@@ -22,9 +36,10 @@ const LEARNING_RULES = `Before you explain a knowledge point, quiz the learner o
 export function buildInstructions(
   points: readonly Point[],
   misconceptions: readonly Misconception[] = [],
+  language: Language = "en",
 ): string {
   if (points.length === 0) {
-    return BASE;
+    return `${BASE}\n\n${languageRules(language)}`;
   }
   const list = points
     .map(({ id, title, keyPoints }) => {
@@ -34,6 +49,7 @@ export function buildInstructions(
     .join("\n");
   const sections = [
     BASE,
+    languageRules(language),
     LEARNING_RULES,
     EVIDENCE_RULES,
     `Knowledge points (id: title):\n${list}`,

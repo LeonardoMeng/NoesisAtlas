@@ -6,11 +6,12 @@ import { useApp } from '../store-context'
 import { useT } from '../i18n'
 import { EvidencePanel } from '../evidence/EvidencePanel'
 import { HomePanel } from '../home/HomePanel'
-import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PageGlyphIcon, PlusIcon, SearchIcon } from './Icons'
+import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PageGlyphIcon, PlusIcon, SearchIcon, SlidersIcon } from './Icons'
 
 export function Sidebar({ width }: { width: number }): JSX.Element {
   const readOnly = useApp((state) => state.documents.readOnly)
   const openPalette = useApp((state) => state.openPalette)
+  const openSettings = useApp((state) => state.setSettingsOpen)
   const pages = useApp((state) => state.pages)
   const workspaceName = useApp((state) => state.workspaceName)
   const createChildAtEnd = useApp((state) => state.createChildAtEnd)
@@ -34,6 +35,15 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
         <div className="sidebar__brand">
           <NoesisMark size={26} />
           <span className="sidebar__brand-name">{t('app.name')}</span>
+          <button
+            type="button"
+            className="iconbtn iconbtn--sm sidebar__settings"
+            title={t('settings.title')}
+            aria-label={t('settings.title')}
+            onClick={() => openSettings(true)}
+          >
+            <SlidersIcon size={14} />
+          </button>
         </div>
 
         <button className="search" type="button" onClick={() => openPalette(true)}>

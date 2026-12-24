@@ -8,6 +8,7 @@ import {
   type Keymap,
 } from '../shared/commands'
 import { findConflict } from '../keymap'
+import { LOCALES } from '../shared/i18n'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
 
@@ -17,6 +18,8 @@ export function SettingsDialog(): JSX.Element | null {
   const keymap = useApp((state) => state.keymap)
   const setKeymap = useApp((state) => state.setKeymap)
   const resetKeymap = useApp((state) => state.resetKeymap)
+  const locale = useApp((state) => state.locale)
+  const setLocale = useApp((state) => state.setLocale)
   const close = useApp((state) => state.setSettingsOpen)
   const t = useT()
 
@@ -67,14 +70,38 @@ export function SettingsDialog(): JSX.Element | null {
     <div className="palette" role="dialog" aria-modal onClick={() => close(false)}>
       <div className="settings" onClick={(event) => event.stopPropagation()}>
         <header className="settings__head">
+          <div className="settings__title">{t('settings.title')}</div>
+        </header>
+
+        <section className="settings__section">
           <div>
-            <div className="settings__title">{t('settings.title')}</div>
-            <div className="settings__sub">{t('settings.subtitle')}</div>
+            <div className="settings__label">{t('settings.language')}</div>
+            <div className="settings__sub">{t('settings.languageHint')}</div>
+          </div>
+          <div className="segmented">
+            {LOCALES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`segmented__item${locale === id ? ' is-active' : ''}`}
+                aria-pressed={locale === id}
+                onClick={() => setLocale(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="settings__section settings__section--keys">
+          <div>
+            <div className="settings__label">{t('settings.shortcuts')}</div>
+            <div className="settings__sub">{t('settings.shortcutsHint')}</div>
           </div>
           <button className="settings__link" type="button" onClick={() => resetKeymap()}>
             {t('settings.reset')}
           </button>
-        </header>
+        </section>
 
         <div className="settings__list">
           {availableCommands(readOnly).map((command) => (

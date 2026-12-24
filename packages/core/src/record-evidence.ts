@@ -87,7 +87,7 @@ export function createRecordEvidenceTool({
           misconception: {
             type: "string",
             description:
-              "Only when the answer shows a wrong belief, not just a gap: that belief in one sentence, in the learner's language.",
+              "Only when the answer shows a wrong belief, not just a gap: that belief in one sentence.",
           },
           resolves: {
             type: "array",

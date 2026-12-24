@@ -10,6 +10,7 @@ export {
   retractEvidence,
 } from "./evidence-log";
 export { buildInstructions } from "./instructions";
+export type { Language } from "./instructions";
 export { createLearningContextTool } from "./learning-context";
 export type { LearningContextToolOptions } from "./learning-context";
 export {
