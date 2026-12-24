@@ -3,8 +3,10 @@ import {
   createRecordEvidenceTool,
   EvidenceLog,
   loadAllEvidence,
+  loadEvidenceHistory,
   loadPoints,
   openMisconceptions,
+  retractEvidence,
   runTurn,
   Session,
   ToolRegistry,
@@ -199,6 +201,61 @@ describe("EvidenceLog", () => {
     const log = new EvidenceLog(vault, "mac");
     await vault.write(log.path, new TextEncoder().encode('{"id":"ev_1"}\n'));
     await expect(log.load()).rejects.toThrow("evidence.jsonl:1");
+  });
+});
+
+describe("retractEvidence", () => {
+  async function recorded() {
+    const vault = new MemoryVault();
+    const { evidenceLog, tool, say } = setup(vault);
+    say("所以是它的Q和小猫的K");
+    await tool.execute(args);
+    return { vault, evidenceLog, tool };
+  }
+  const text = async (vault: Vault, path: string) =>
+    new TextDecoder().decode((await vault.read(path))?.bytes);
+
+  it("appends and leaves the record as it was", async () => {
+    const { vault, evidenceLog } = await recorded();
+    const before = await text(vault, evidenceLog.path);
+
+    const made = await retractEvidence(vault, evidenceLog, {
+      target: "ev_1",
+      scope: "record",
+      note: " 说反了 ",
+    });
+    expect(made.note).toBe("说反了");
+    expect(await text(vault, evidenceLog.path)).toBe(`${before}${JSON.stringify(made)}\n`);
+    expect(await loadAllEvidence(vault)).toEqual([]);
+
+    await retractEvidence(vault, evidenceLog, { target: made.id, scope: "record" });
+    expect(await loadAllEvidence(vault)).toHaveLength(1);
+  });
+
+  it("retracts what another device recorded, and refuses to do it twice", async () => {
+    const { vault, evidenceLog } = await recorded();
+    const phone = new EvidenceLog(vault, "phone");
+    const retract = () => retractEvidence(vault, phone, { target: "ev_1", scope: "record" });
+    await retract();
+    await expect(retract()).rejects.toThrow("already retracted");
+    expect((await evidenceLog.loadHistory()).retractions).toEqual([]);
+    expect((await loadEvidenceHistory(vault)).retractions).toHaveLength(1);
+  });
+
+  it("does not record a retracted answer again", async () => {
+    const { vault, evidenceLog, tool } = await recorded();
+    await retractEvidence(vault, evidenceLog, { target: "ev_1", scope: "record" });
+    expect(await tool.execute(args)).toEqual({ content: "already recorded: ev_1" });
+  });
+
+  it("keeps both entries when two are appended at once", async () => {
+    const { vault, evidenceLog } = await recorded();
+    const [record] = await evidenceLog.load();
+    await Promise.all([
+      evidenceLog.append({ ...record!, id: "ev_2" }),
+      retractEvidence(vault, evidenceLog, { target: "ev_1", scope: "record" }),
+    ]);
+    expect((await loadAllEvidence(vault)).map(({ id }) => id)).toEqual(["ev_2"]);
   });
 });
 

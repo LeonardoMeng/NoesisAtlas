@@ -1,20 +1,73 @@
 import { isEvidenceRecord, type EvidenceRecord } from "./evidence";
+import {
+  effectiveEvidence,
+  findRetractError,
+  isRetraction,
+  type EvidenceHistory,
+  type RetractArgs,
+  type Retraction,
+} from "./retraction";
 import type { Vault } from "./vault";
 
 const DEVICES_DIR = ".noesis/users/me/devices";
 
-/** The evidence of every device, each record once. */
+/** The evidence that counts, from every device: without what was retracted. */
 export async function loadAllEvidence(vault: Vault): Promise<EvidenceRecord[]> {
-  const byId = new Map<string, EvidenceRecord>();
+  return effectiveEvidence(await loadEvidenceHistory(vault));
+}
+
+/** Everything every device recorded, each entry once. */
+export async function loadEvidenceHistory(
+  vault: Vault,
+): Promise<EvidenceHistory> {
+  const records = new Map<string, EvidenceRecord>();
+  const retractions = new Map<string, Retraction>();
   for (const { name, kind } of await vault.list(DEVICES_DIR)) {
     if (kind !== "directory") {
       continue;
     }
-    for (const record of await new EvidenceLog(vault, name).load()) {
-      byId.set(record.id, record);
+    const history = await new EvidenceLog(vault, name).loadHistory();
+    for (const record of history.records) {
+      records.set(record.id, record);
+    }
+    for (const retraction of history.retractions) {
+      retractions.set(retraction.id, retraction);
     }
   }
-  return [...byId.values()];
+  return {
+    records: [...records.values()],
+    retractions: [...retractions.values()],
+  };
+}
+
+/**
+ * Take back a record, only its misconception, or an earlier retraction.
+ * `log` is this device's; the target may come from any device.
+ */
+export async function retractEvidence(
+  vault: Vault,
+  log: EvidenceLog,
+  { target, scope, note }: RetractArgs,
+): Promise<Retraction> {
+  const error = findRetractError(
+    { target, scope },
+    await loadEvidenceHistory(vault),
+  );
+  if (error !== undefined) {
+    throw new Error(`Cannot retract: ${error}`);
+  }
+  const text = note?.trim();
+  const retraction: Retraction = {
+    type: "retraction",
+    schemaVersion: 1,
+    id: `rt_${crypto.randomUUID()}`,
+    at: new Date().toISOString(),
+    target,
+    scope,
+    ...(text ? { note: text } : {}),
+  };
+  await log.append(retraction);
+  return retraction;
 }
 
 /**
@@ -25,6 +78,7 @@ export async function loadAllEvidence(vault: Vault): Promise<EvidenceRecord[]> {
 export class EvidenceLog {
   readonly path: string;
   private readonly vault: Vault;
+  private lastAppend: Promise<void> = Promise.resolve();
 
   constructor(vault: Vault, deviceId: string) {
     if (
@@ -38,13 +92,19 @@ export class EvidenceLog {
     this.path = `${DEVICES_DIR}/${deviceId}/evidence.jsonl`;
   }
 
+  /** Every record of this device, also the retracted ones. */
   async load(): Promise<EvidenceRecord[]> {
+    return (await this.loadHistory()).records;
+  }
+
+  async loadHistory(): Promise<EvidenceHistory> {
+    const records: EvidenceRecord[] = [];
+    const retractions: Retraction[] = [];
     const file = await this.vault.read(this.path);
     if (!file) {
-      return [];
+      return { records, retractions };
     }
 
-    const records: EvidenceRecord[] = [];
     const lines = new TextDecoder().decode(file.bytes).split("\n");
     for (const [index, line] of lines.entries()) {
       if (line.trim() === "") {
@@ -56,15 +116,25 @@ export class EvidenceLog {
       } catch {
         throw new Error(`Invalid evidence JSON at ${this.path}:${index + 1}`);
       }
-      if (!isEvidenceRecord(value)) {
+      if (isRetraction(value)) {
+        retractions.push(value);
+      } else if (isEvidenceRecord(value)) {
+        records.push(value);
+      } else {
         throw new Error(`Invalid evidence shape at ${this.path}:${index + 1}`);
       }
-      records.push(value);
     }
-    return records;
+    return { records, retractions };
   }
 
-  async append(record: EvidenceRecord): Promise<void> {
+  /** One at a time: the tutor may record while the learner retracts. */
+  append(entry: EvidenceRecord | Retraction): Promise<void> {
+    const result = this.lastAppend.then(() => this.write(entry));
+    this.lastAppend = result.catch(() => {});
+    return result;
+  }
+
+  private async write(entry: EvidenceRecord | Retraction): Promise<void> {
     const file = await this.vault.read(this.path);
     const existing = file ? new TextDecoder().decode(file.bytes) : "";
     const prefix =
@@ -74,7 +144,7 @@ export class EvidenceLog {
 
     await this.vault.write(
       this.path,
-      new TextEncoder().encode(`${prefix}${JSON.stringify(record)}\n`),
+      new TextEncoder().encode(`${prefix}${JSON.stringify(entry)}\n`),
       file?.revision,
     );
   }

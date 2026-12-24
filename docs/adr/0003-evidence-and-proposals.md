@@ -1,6 +1,6 @@
 # ADR-0003：Evidence 是唯一事实，mastery 派生；evidence 自动入库，其他写入走 proposal
 
-状态：Accepted · 2026-12-23（2026-12-24 修订：evidence 由「用户确认后追加」改为「校验后自动入库」）
+状态：Accepted · 2026-12-23（2026-12-24 修订：evidence 由「用户确认后追加」改为「校验后自动入库」；补充撤销记录的格式）
 
 ## 背景
 
@@ -19,7 +19,15 @@
    ```
    模型没有直接写文件的工具；接受时校验 `baseRevision` 防覆盖。
 6. 会话 transcript 自动落盘，不算知识状态写入。
-7. **Evidence 入库后不修改、不删除。** 撤销或异议以追加记录的方式表达，指向原记录的 id；派生 mastery 时一并计算。以后由管理界面提供这些操作，v1 先不做。
+7. **Evidence 入库后不修改、不删除。** 撤销或异议以追加记录的方式表达，指向原记录的 id；派生 mastery 时一并计算。由 Evidence 页提供撤销和恢复。撤销记录和 evidence 写在同一个文件里：
+   ```
+   Retraction { type: "retraction", schemaVersion, id, at, target, scope, note? }
+   scope: record | misconception
+   ```
+   - `scope: record` 撤销整条记录；`scope: misconception` 只撤销其中的误解，答题结果保留。
+   - 恢复 = 再追加一条，`target` 指向那条撤销记录。
+   - 误解「已撤销」表示老师判断错了；「已解除」（`resolves`）表示学习者后来答对了。撤销一条带 `resolves` 的记录，它解除过的误解会重新变成未解除。
+   - 撤销过的回答不会被再次记录。
 
 ## 后果
 
@@ -28,6 +36,7 @@
 - 测试可以只构造 evidence 来验证派生逻辑。
 - 学习过程不会被 evidence 的确认打断。
 - 代价：core 只能核对原话，查不出层、outcome、hint level 判断得对不对；判断错的记录会先影响 mastery，直到被撤销。
+- 代价：不认识撤销记录的旧版本读到它会报错，所以同步的每台设备都要先升级。
 - 代价：要写去重 / 重算逻辑、UI 要解释「为什么掌握度是 0.3」；v1 可以先只保留少量字段。
 
 ## 考虑过的替代方案

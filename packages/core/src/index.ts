@@ -3,7 +3,12 @@ export { buildModelRequest, toModelMessage } from "./context";
 export type { BuildModelRequestInput } from "./context";
 export { isEvidenceRecord, parseRecordEvidenceArgs } from "./evidence";
 export type { EvidenceRecord, RecordEvidenceArgs } from "./evidence";
-export { EvidenceLog, loadAllEvidence } from "./evidence-log";
+export {
+  EvidenceLog,
+  loadAllEvidence,
+  loadEvidenceHistory,
+  retractEvidence,
+} from "./evidence-log";
 export { buildInstructions } from "./instructions";
 export {
   computeMastery,
@@ -31,6 +36,17 @@ export { createPoint, loadPoints } from "./points";
 export type { KeyPoint, Point } from "./points";
 export { createRecordEvidenceTool } from "./record-evidence";
 export type { RecordEvidenceToolOptions } from "./record-evidence";
+export {
+  activeRetractions,
+  effectiveEvidence,
+  findRetractError,
+} from "./retraction";
+export type {
+  EvidenceHistory,
+  RetractArgs,
+  Retraction,
+  RetractionScope,
+} from "./retraction";
 export { Session } from "./session";
 export type {
   SessionEvent,
