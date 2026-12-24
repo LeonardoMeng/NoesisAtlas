@@ -37,6 +37,10 @@ const bridge: NoesisBridge = {
       mastery: () => ipcRenderer.invoke("points:mastery"),
       create: (title) => ipcRenderer.invoke("points:create", title),
     },
+    evidence: {
+      history: () => ipcRenderer.invoke("evidence:history"),
+      retract: (args) => ipcRenderer.invoke("evidence:retract", args),
+    },
   },
   shell: {
     setKeymap: (keymap) => ipcRenderer.send("shell:keymap", keymap),

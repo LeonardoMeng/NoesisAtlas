@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol } from "electron";
 import { resolve } from "node:path";
+import type { RetractArgs } from "@noesis/core";
 import { keymapWithDefaults, type Keymap } from "@noesis/ui/shared/commands";
 import { DEFAULT_LOCALE, translate, type Locale } from "@noesis/ui/shared/i18n/index";
 import { IMAGE_SCHEME } from "../bridge";
@@ -114,6 +115,9 @@ function registerIpc(): void {
   ipcMain.handle("points:list", () => chat?.points() ?? []);
   ipcMain.handle("points:mastery", () => chat?.mastery() ?? []);
   ipcMain.handle("points:create", (_event, title: string) => requireChat().createPoint(title));
+
+  ipcMain.handle("evidence:history", () => chat?.history() ?? { records: [], retractions: [] });
+  ipcMain.handle("evidence:retract", (_event, args: RetractArgs) => requireChat().retract(args));
 
   ipcMain.on("shell:keymap", (_event, next: Keymap) => {
     keymap = next;

@@ -1,4 +1,4 @@
-import type { Point, PointMastery, SessionEvent } from '@noesis/core'
+import type { EvidenceHistory, Point, PointMastery, RetractArgs, SessionEvent } from '@noesis/core'
 import type { NoteEditProposal } from '../notes/note-edit'
 
 export interface ChatSummary {
@@ -44,5 +44,12 @@ export interface ChatClient {
     /** Computed from all evidence as of now, one per point. */
     mastery(): Promise<PointMastery[]>
     create(title: string): Promise<Point>
+  }
+
+  evidence: {
+    /** Everything recorded, including what was retracted. */
+    history(): Promise<EvidenceHistory>
+    /** Appends a retraction; rejects when there is nothing to retract. */
+    retract(args: RetractArgs): Promise<void>
   }
 }

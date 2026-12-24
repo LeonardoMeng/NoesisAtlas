@@ -177,6 +177,15 @@ it("tells the tutor about misconceptions seen on any device", async () => {
   await chat.send("one", "Hello");
   expect(requests[0]?.instructions).toContain("ev_other (qkv, L3): Scaling makes");
   expect(await chat.mastery()).toMatchObject([{ misconceptions: [{ id: "ev_other" }] }]);
+
+  await chat.retract({ target: "ev_other", scope: "misconception" });
+  expect(await chat.mastery()).toMatchObject([{ misconceptions: [] }]);
+  expect(await chat.history()).toMatchObject({
+    records: [{ id: "ev_other", misconception: record.misconception }],
+    retractions: [{ target: "ev_other" }],
+  });
+  await chat.send("one", "Hello again");
+  expect(requests[1]?.instructions).not.toContain("ev_other");
 });
 
 it("offers record_evidence only once there is a knowledge point", async () => {

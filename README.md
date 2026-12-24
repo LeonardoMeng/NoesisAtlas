@@ -142,7 +142,8 @@ The `record_evidence` tool is on when the vault has at least one knowledge point
 example `.noesis-vault/.noesis/points/qkv.json` containing
 `{ "id": "qkv", "title": "Query, Key and Value" }`. Optional fields are `domain`, `order`,
 `keyPoints` and `prerequisites`. The Home page of the desktop app shows mastery per point
-([rules](docs/adr/0006-mastery-rules.md)). Records are appended to
+([rules](docs/adr/0006-mastery-rules.md)), and its Evidence page lists every record and can
+retract a wrong one. Records are appended to
 `.noesis/users/me/devices/default/evidence.jsonl` in the vault. Set a different
 `NOESIS_DEVICE=...` on each device that shares a vault.
 See [the latest walkthrough](docs/learning/06-vault-session-log-codex-comparison.md)

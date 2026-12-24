@@ -34,7 +34,7 @@ function useDayLabel(): (at: string | null) => string {
   }
 }
 
-function Cell({ status }: { status: LayerStatus }): JSX.Element {
+export function Cell({ status }: { status: LayerStatus }): JSX.Element {
   const t = useT()
   const label = t(`home.status.${status}`)
   return (
@@ -186,6 +186,10 @@ function NextStage({ next }: { next: LayerMastery | null }): JSX.Element {
 
 function TopicDetails({ topic, practice, busy }: { topic: Topic; practice: Practice; busy: boolean }): JSX.Element {
   const t = useT()
+  const openEvidence = useApp((state) => state.openEvidence)
+  const count = useChat(
+    (state) => state.evidence.records.filter(({ pointId }) => pointId === topic.point.id).length,
+  )
   const next = nextLayer(topic)
   const covers = topic.point.keyPoints?.map((keyPoint) => keyPoint.title).join(' · ')
   return (
@@ -212,6 +216,11 @@ function TopicDetails({ topic, practice, busy }: { topic: Topic; practice: Pract
         </div>
       )}
       {covers && <div className="home__muted">{t('home.covers', { titles: covers })}</div>}
+      {count > 0 && (
+        <button className="home__link" type="button" onClick={() => openEvidence(topic.point.id)}>
+          {t('home.evidence', { n: count })}
+        </button>
+      )}
     </div>
   )
 }

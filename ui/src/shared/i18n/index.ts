@@ -46,9 +46,28 @@ export function formatEdited(locale: Locale, mtime: number, now = Date.now()): s
   return translate(locale, 'page.editedDays', { n: Math.floor(diff / (24 * 60 * minute)) })
 }
 
+const intlLocale = (locale: Locale): string => (locale === 'zh' ? 'zh-CN' : 'en-GB')
+
+/** A calendar day; the year only when it is not this one. */
+export function formatDay(locale: Locale, date: Date, now: Date): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+    month: 'long',
+    day: 'numeric',
+  }).format(date)
+}
+
+export function formatTime(locale: Locale, date: Date): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
+}
+
 /** Short date for the history panel; uses Intl so both locales read naturally. */
 export function formatDateTime(locale: Locale, ts: number): string {
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

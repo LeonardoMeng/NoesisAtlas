@@ -152,11 +152,13 @@ interface DropTarget {
 }
 
 /** Home is the learning overview; it and Chat need a tutor. */
-export type Section = 'home' | 'notes' | 'chat'
+export type Section = 'home' | 'evidence' | 'notes' | 'chat'
 
 export interface AppState {
   documents: DocumentClient
   section: Section
+  /** The topic the evidence page shows, or null for all. */
+  evidenceTopic: string | null
   ready: boolean
   root: string | null
   workspaceName: string
@@ -197,6 +199,7 @@ export interface AppState {
   dropTarget: DropTarget | null
 
   setSection: (section: Section) => void
+  openEvidence: (topicId: string | null) => void
   boot: () => Promise<void>
   refresh: () => Promise<void>
   openPage: (relPath: string) => Promise<void>
@@ -393,6 +396,7 @@ export function createAppStore(documents: DocumentClient, start: Section = 'note
   const store = createStore<AppState>((set, get) => ({
     documents,
     section: start,
+    evidenceTopic: null,
     ready: false,
     root: null,
     workspaceName: '',
@@ -428,6 +432,7 @@ export function createAppStore(documents: DocumentClient, start: Section = 'note
     dropTarget: null,
 
     setSection: (section) => set({ section }),
+    openEvidence: (topicId) => set({ section: 'evidence', evidenceTopic: topicId }),
 
     boot: async () => {
       if (get().ready) return

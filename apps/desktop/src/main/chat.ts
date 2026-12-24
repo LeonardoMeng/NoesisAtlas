@@ -5,13 +5,17 @@ import {
   createRecordEvidenceTool,
   EvidenceLog,
   loadAllEvidence,
+  loadEvidenceHistory,
   loadPoints,
   openMisconceptions,
+  retractEvidence,
   runTurn,
   SessionLog,
   ToolRegistry,
+  type EvidenceHistory,
   type Point,
   type PointMastery,
+  type RetractArgs,
   type SessionEvent,
   type Vault,
 } from "@noesis/core";
@@ -77,6 +81,15 @@ export class Chat {
     const [points, evidence] = await Promise.all([this.points(), loadAllEvidence(this.vault)]);
     const now = new Date();
     return points.map((point) => computeMastery(point.id, evidence, now));
+  }
+
+  /** For the evidence page, so also what was retracted. */
+  history(): Promise<EvidenceHistory> {
+    return loadEvidenceHistory(this.vault);
+  }
+
+  async retract(args: RetractArgs): Promise<void> {
+    await retractEvidence(this.vault, this.evidence, args);
   }
 
   createPoint(title: string): Promise<Point> {

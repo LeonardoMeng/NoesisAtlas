@@ -4,6 +4,7 @@ import { useChatStore } from '../chat/context'
 import { PageTree } from './PageTree'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
+import { EvidencePanel } from '../evidence/EvidencePanel'
 import { HomePanel } from '../home/HomePanel'
 import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PageGlyphIcon, PlusIcon, SearchIcon } from './Icons'
 
@@ -18,6 +19,8 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
   const setSection = useApp((state) => state.setSection)
   const hasChat = useChatStore() !== null
   const t = useT()
+  // Evidence is a page under Home, not a module of its own.
+  const activeModule = section === 'evidence' ? 'home' : section
 
   const modules = [
     ...(hasChat ? [{ id: 'home' as const, label: t('sidebar.home'), Icon: HomeIcon }] : []),
@@ -43,11 +46,11 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
           {modules.map(({ id, label, Icon }) => (
             <button
               key={id}
-              className={`quicknav__item${section === id ? ' is-active' : ''}`}
+              className={`quicknav__item${activeModule === id ? ' is-active' : ''}`}
               type="button"
               title={label}
               aria-label={label}
-              aria-pressed={section === id}
+              aria-pressed={activeModule === id}
               onClick={() => setSection(id)}
             >
               <Icon size={15} />
@@ -57,6 +60,7 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
         </nav>
 
         {section === 'home' && <HomePanel />}
+        {section === 'evidence' && <EvidencePanel />}
         {section === 'chat' && <ChatPanel />}
         {section === 'notes' && (
           <div className="sidebar__panel">

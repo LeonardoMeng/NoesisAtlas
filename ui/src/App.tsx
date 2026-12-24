@@ -7,6 +7,7 @@ import { Sidebar } from './shell/Sidebar'
 import { TitleBar } from './shell/TitleBar'
 import { ChatView } from './chat/ChatView'
 import { useChatStore } from './chat/context'
+import { EvidenceView } from './evidence/EvidenceView'
 import { HomeView } from './home/HomeView'
 import { MainPane } from './shell/MainPane'
 import { RightRail } from './shell/RightRail'
@@ -160,6 +161,7 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
           />
         )}
         {section === 'home' && <HomeView />}
+        {section === 'evidence' && <EvidenceView />}
         {section === 'notes' && <MainPane />}
         {section === 'chat' && <ChatView />}
         {section === 'notes' && railOpen && (

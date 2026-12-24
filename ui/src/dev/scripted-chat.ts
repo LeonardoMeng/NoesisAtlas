@@ -1,7 +1,10 @@
 import {
   computeMastery,
+  effectiveEvidence,
+  findRetractError,
   type EvidenceRecord,
   type Point,
+  type Retraction,
   type SessionEvent,
   type SessionEventDraft,
 } from '@noesis/core'
@@ -17,6 +20,8 @@ export function createScriptedChat(
 ): ChatClient {
   const chats = new Map<string, SessionEvent[]>()
   const points: Point[] = [...learning.points]
+  const retractions: Retraction[] = []
+  const history = () => ({ records: [...learning.evidence], retractions: [...retractions] })
   const listeners = new Set<(chatId: string, update: ChatUpdate) => void>()
   let stopped = false
 
@@ -62,11 +67,25 @@ export function createScriptedChat(
     },
     points: {
       list: async () => [...points],
-      mastery: async () => points.map(({ id }) => computeMastery(id, learning.evidence, new Date())),
+      mastery: async () => points.map(({ id }) => computeMastery(id, effectiveEvidence(history()), new Date())),
       create: async (title) => {
         const point = { id: title, title }
         points.push(point)
         return point
+      },
+    },
+    evidence: {
+      history: async () => history(),
+      retract: async (args) => {
+        const error = findRetractError(args, history())
+        if (error !== undefined) throw new Error(error)
+        retractions.push({
+          ...args,
+          type: 'retraction',
+          schemaVersion: 1,
+          id: `rt_${retractions.length + 1}`,
+          at: new Date().toISOString(),
+        })
       },
     },
   }
