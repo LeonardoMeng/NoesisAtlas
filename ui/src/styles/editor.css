@@ -1,0 +1,196 @@
+
+/* Sub-page link atoms: same look as the old heading links. */
+.nb-pagelink-node {
+  color: var(--nb-color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--nb-color-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.nb-pagelink-node:hover {
+  text-decoration-color: var(--nb-color-text-muted);
+}
+
+.nb-pagelink-node.ProseMirror-selectednode {
+  background: var(--nb-color-active);
+  outline: none;
+}
+
+.nb-pagelink-input {
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  caret-color: var(--nb-color-text);
+  background: var(--nb-color-bg);
+  border: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--nb-color-accent);
+  padding: 0 2px;
+  height: 1.5em;
+  vertical-align: baseline;
+  outline: none;
+}
+
+/* Rich content inside an annotation: images stay inside the column. */
+.nb-annotation img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--nb-radius-sm);
+  margin: 4px 0;
+}
+
+.nb-annotation .katex-display {
+  margin: 4px 0;
+  overflow-x: auto;
+}
+
+/* ---------- syntax highlighting (highlight.js classes via lowlight) ---------- */
+
+.nb-editor pre .hljs-keyword,
+.nb-editor pre .hljs-built_in,
+.nb-editor pre .hljs-literal,
+.nb-editor pre .hljs-selector-tag {
+  color: var(--nb-color-syntax-keyword);
+}
+
+.nb-editor pre .hljs-string,
+.nb-editor pre .hljs-regexp,
+.nb-editor pre .hljs-symbol,
+.nb-editor pre .hljs-attr {
+  color: var(--nb-color-syntax-string);
+}
+
+.nb-editor pre .hljs-comment,
+.nb-editor pre .hljs-quote {
+  color: var(--nb-color-syntax-comment);
+  font-style: italic;
+}
+
+.nb-editor pre .hljs-number,
+.nb-editor pre .hljs-params {
+  color: var(--nb-color-syntax-number);
+}
+
+.nb-editor pre .hljs-title,
+.nb-editor pre .hljs-title.function_,
+.nb-editor pre .hljs-name {
+  color: var(--nb-color-syntax-function);
+}
+
+.nb-editor pre .hljs-type,
+.nb-editor pre .hljs-class .hljs-title,
+.nb-editor pre .hljs-title.class_,
+.nb-editor pre .hljs-variable.language_ {
+  color: var(--nb-color-syntax-type);
+}
+
+.nb-editor pre .hljs-operator,
+.nb-editor pre .hljs-punctuation,
+.nb-editor pre .hljs-meta {
+  color: var(--nb-color-syntax-operator);
+}
+
+/* Language picker sits on the fence, visible on hover. */
+.nb-code-wrap {
+  position: relative;
+}
+
+.nb-code__lang {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-color-bg);
+  border: 1px solid var(--nb-color-border);
+  color: var(--nb-color-text-muted);
+  font-size: var(--nb-font-micro);
+  font-family: var(--nb-font-mono);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.nb-code-wrap:hover .nb-code__lang,
+.nb-code__lang:focus {
+  opacity: 1;
+}
+
+/* Sub-page icon doubles as the expand toggle: dark when open, faded when not. */
+.toc-heading__icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  cursor: default;
+  opacity: 1;
+  color: var(--nb-color-text);
+}
+
+.toc-heading__icon[data-expandable='true'] {
+  cursor: pointer;
+}
+
+.toc-heading__icon[data-expandable='true'][data-expanded='false'] {
+  opacity: 0.38;
+}
+
+.toc-heading__icon[data-expandable='true']:hover {
+  opacity: 1;
+}
+
+.toc-heading__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Right-click menu in the page tree. */
+.treemenu {
+  position: fixed;
+  z-index: 41;
+  min-width: 150px;
+}
+
+.blockmenu__item--danger {
+  color: var(--nb-color-danger);
+}
+
+.treerow__action {
+  opacity: 0;
+}
+
+.treerow:hover .treerow__action {
+  opacity: 1;
+}
+
+/* Learn: grading provenance and AI suggestions. */
+.graderbadge {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--nb-color-field);
+  font-size: var(--nb-font-micro);
+  color: var(--nb-color-text-faint);
+}
+
+.graderbadge.is-ai {
+  background: var(--nb-color-active);
+  color: var(--nb-color-text);
+}
+
+.suggestion {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--nb-color-accent);
+  background: var(--nb-color-field);
+  border-radius: var(--nb-radius-sm);
+}
+
+.suggestion__text {
+  margin: 0 0 6px;
+  font-size: var(--nb-font-small);
+  line-height: 1.5;
+  color: var(--nb-color-text-muted);
+}

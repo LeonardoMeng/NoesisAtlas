@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "ui"
   ],
   "scripts": {
     "dev": "npm run dev --workspace @noesis/cli",
+    "dev:ui": "npm run dev --workspace @noesis/ui",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

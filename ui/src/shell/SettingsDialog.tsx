@@ -1,0 +1,109 @@
+import type { JSX } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  COMMANDS,
+  acceleratorFromEvent,
+  availableCommands,
+  formatAccelerator,
+  type Keymap,
+} from '../shared/commands'
+import { findConflict } from '../keymap'
+import { useApp } from '../store'
+import { useT } from '../i18n'
+
+export function SettingsDialog(): JSX.Element | null {
+  const open = useApp((state) => state.settingsOpen)
+  const keymap = useApp((state) => state.keymap)
+  const setKeymap = useApp((state) => state.setKeymap)
+  const resetKeymap = useApp((state) => state.resetKeymap)
+  const close = useApp((state) => state.setSettingsOpen)
+  const t = useT()
+
+  const [recording, setRecording] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) {
+      setRecording(null)
+      setError(null)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!recording) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        setRecording(null)
+        return
+      }
+      const accelerator = acceleratorFromEvent(event)
+      if (!accelerator) return
+      // Require at least one modifier so plain typing can't become a shortcut.
+      if (!/Cmd|Ctrl|Alt/.test(accelerator)) {
+        setError(t('settings.errorModifier'))
+        return
+      }
+      const clash = findConflict(keymap, recording, accelerator)
+      if (clash) {
+        const otherDef = COMMANDS.find((command) => command.id === clash)
+        const other = otherDef ? t(otherDef.labelKey) : clash
+        setError(t('settings.errorConflict', { name: other }))
+        return
+      }
+      setError(null)
+      setKeymap({ ...keymap, [recording]: accelerator })
+      setRecording(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [recording, keymap, setKeymap])
+
+  if (!open) return null
+
+  return (
+    <div className="palette" role="dialog" aria-modal onClick={() => close(false)}>
+      <div className="settings" onClick={(event) => event.stopPropagation()}>
+        <header className="settings__head">
+          <div>
+            <div className="settings__title">{t('settings.title')}</div>
+            <div className="settings__sub">{t('settings.subtitle')}</div>
+          </div>
+          <button className="settings__link" type="button" onClick={() => resetKeymap()}>
+            {t('settings.reset')}
+          </button>
+        </header>
+
+        <div className="settings__list">
+          {availableCommands(window.api.readOnly).map((command) => (
+            <div key={command.id} className="settings__row">
+              <span className="settings__label">{t(command.labelKey)}</span>
+              <button
+                type="button"
+                className={`settings__key${recording === command.id ? ' is-recording' : ''}`}
+                onClick={() => {
+                  setError(null)
+                  setRecording(command.id)
+                }}
+              >
+                {recording === command.id
+                  ? t('settings.recording')
+                  : formatAccelerator(keymap[command.id] ?? '')}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <footer className="settings__foot">
+          <span className="settings__error">{error ?? ''}</span>
+          <button className="settings__done" type="button" onClick={() => close(false)}>
+            {t('settings.done')}
+          </button>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+export type { Keymap }
