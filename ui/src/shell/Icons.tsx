@@ -116,6 +116,22 @@ export function LinkIcon({ size = 16, className }: IconProps) {
   )
 }
 
+export function CheckIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="m4 8.3 2.7 2.7L12 5.4" />
+    </svg>
+  )
+}
+
+export function ReviewIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M12.6 8a4.6 4.6 0 1 1-1.5-3.4M11.4 2.2v2.7H8.7" />
+    </svg>
+  )
+}
+
 export function StarIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

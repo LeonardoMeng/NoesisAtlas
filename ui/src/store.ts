@@ -151,7 +151,8 @@ interface DropTarget {
   position: 'before' | 'after' | 'inside'
 }
 
-export type Section = 'home' | 'chat'
+/** Home is the learning overview; it and Chat need a tutor. */
+export type Section = 'home' | 'notes' | 'chat'
 
 export interface AppState {
   documents: DocumentClient
@@ -261,7 +262,9 @@ const isWithin = (path: string, parent: string): boolean =>
 
 export type AppStore = StoreApi<AppState>
 
-export function createAppStore(documents: DocumentClient): AppStore {
+export function createAppStore(documents: DocumentClient, start: Section = 'notes'): AppStore {
+  /** Restoring the last page must not leave the start section. */
+  let booting = false
   // Guards against out-of-order page loads (rapid clicks, search + click).
   let openSequence = 0
   const structureInFlight = new Set<string>()
@@ -375,7 +378,7 @@ export function createAppStore(documents: DocumentClient): AppStore {
     }
 
     store.setState({
-      section: 'home',
+      section: booting ? start : 'notes',
       activeRel: relPath,
       doc,
       tabs,
@@ -389,7 +392,7 @@ export function createAppStore(documents: DocumentClient): AppStore {
 
   const store = createStore<AppState>((set, get) => ({
     documents,
-    section: 'home',
+    section: start,
     ready: false,
     root: null,
     workspaceName: '',
@@ -449,7 +452,13 @@ export function createAppStore(documents: DocumentClient): AppStore {
         restored[0] ??
         firstNote(pages)?.relPath ??
         null
-      if (target) await get().openPage(target)
+      if (!target) return
+      booting = true
+      try {
+        await get().openPage(target)
+      } finally {
+        booting = false
+      }
     },
 
     refresh: async () => {

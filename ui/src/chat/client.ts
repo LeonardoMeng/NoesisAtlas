@@ -1,4 +1,4 @@
-import type { Point, SessionEvent } from '@noesis/core'
+import type { Point, PointMastery, SessionEvent } from '@noesis/core'
 import type { NoteEditProposal } from '../notes/note-edit'
 
 export interface ChatSummary {
@@ -41,6 +41,8 @@ export interface ChatClient {
 
   points: {
     list(): Promise<Point[]>
+    /** Computed from all evidence as of now, one per point. */
+    mastery(): Promise<PointMastery[]>
     create(title: string): Promise<Point>
   }
 }

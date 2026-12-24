@@ -1,4 +1,4 @@
-import type { Point, SessionEvent } from '@noesis/core'
+import type { Point, PointMastery, SessionEvent } from '@noesis/core'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { ChatClient, ChatSummary, PendingEdit, TurnOutcome } from './client'
 
@@ -7,6 +7,7 @@ export interface ChatState {
   model: string | null | undefined
   chats: ChatSummary[]
   points: Point[]
+  mastery: PointMastery[]
   chatId: string
   events: readonly SessionEvent[]
   /** The chat whose turn is running, and the reply it has streamed so far. */
@@ -20,6 +21,8 @@ export interface ChatState {
 
   /** Start over with an empty chat, e.g. because another folder was opened. */
   reload: () => Promise<void>
+  /** Read the lists again. Mastery also changes as days pass. */
+  refresh: () => Promise<void>
   newChat: () => void
   openChat: (chatId: string) => Promise<void>
   send: (text: string) => Promise<void>
@@ -40,6 +43,8 @@ export function createChatStore(client: ChatClient): ChatStore {
       try {
         const [chats, points] = await Promise.all([client.list(), client.points.list()])
         set({ chats, points })
+        // Last, so unreadable evidence does not hide the chats.
+        set({ mastery: await client.points.mastery() })
       } catch (error) {
         set({ error: messageOf(error) })
       }
@@ -49,6 +54,7 @@ export function createChatStore(client: ChatClient): ChatStore {
       model: undefined,
       chats: [],
       points: [],
+      mastery: [],
       busyId: null,
       streaming: '',
       edit: null,
@@ -61,6 +67,8 @@ export function createChatStore(client: ChatClient): ChatStore {
         set({ model: await client.model() })
         await refresh()
       },
+
+      refresh,
 
       newChat: () => set(emptyChat()),
 

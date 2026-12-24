@@ -1,12 +1,22 @@
-import type { Point, SessionEvent, SessionEventDraft } from '@noesis/core'
+import {
+  computeMastery,
+  type EvidenceRecord,
+  type Point,
+  type SessionEvent,
+  type SessionEventDraft,
+} from '@noesis/core'
 import type { ChatClient, ChatUpdate } from '../chat/client'
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** A tutor with one canned reply, so the chat page can be worked on without a model. */
-export function createScriptedChat(reply: string, delayMs = 15): ChatClient {
+export function createScriptedChat(
+  reply: string,
+  delayMs = 15,
+  learning: { points: readonly Point[]; evidence: readonly EvidenceRecord[] } = { points: [], evidence: [] },
+): ChatClient {
   const chats = new Map<string, SessionEvent[]>()
-  const points: Point[] = []
+  const points: Point[] = [...learning.points]
   const listeners = new Set<(chatId: string, update: ChatUpdate) => void>()
   let stopped = false
 
@@ -52,6 +62,7 @@ export function createScriptedChat(reply: string, delayMs = 15): ChatClient {
     },
     points: {
       list: async () => [...points],
+      mastery: async () => points.map(({ id }) => computeMastery(id, learning.evidence, new Date())),
       create: async (title) => {
         const point = { id: title, title }
         points.push(point)

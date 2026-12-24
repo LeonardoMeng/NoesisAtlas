@@ -59,7 +59,7 @@ export function TitleBar(): JSX.Element {
         <div className="tabs">
           {tabs.map((relPath) => {
             const page = findPage(pages, relPath)
-            const active = section === 'home' && relPath === activeRel
+            const active = section === 'notes' && relPath === activeRel
             return (
               <div
                 key={relPath}

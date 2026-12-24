@@ -7,6 +7,7 @@ import { Sidebar } from './shell/Sidebar'
 import { TitleBar } from './shell/TitleBar'
 import { ChatView } from './chat/ChatView'
 import { useChatStore } from './chat/context'
+import { HomeView } from './home/HomeView'
 import { MainPane } from './shell/MainPane'
 import { RightRail } from './shell/RightRail'
 import { Splitter } from './shell/Splitter'
@@ -158,8 +159,10 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
             onReset={() => setSidebarWidth(240)}
           />
         )}
-        {section === 'chat' ? <ChatView /> : <MainPane />}
-        {section === 'home' && railOpen && (
+        {section === 'home' && <HomeView />}
+        {section === 'notes' && <MainPane />}
+        {section === 'chat' && <ChatView />}
+        {section === 'notes' && railOpen && (
           <Splitter
             value={railWidth}
             min={280}
@@ -170,7 +173,7 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
             onReset={() => setRailWidth(340)}
           />
         )}
-        {section === 'home' && <RightRail />}
+        {section === 'notes' && <RightRail />}
       </div>
       <SearchPalette />
       <SettingsDialog />

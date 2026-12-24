@@ -22,7 +22,7 @@ export interface Platform {
 
 /** Starts the UI in `#root`. Every platform's entry point calls this. */
 export function mountApp({ documents, chat, shell }: Platform): void {
-  const store = createAppStore(documents)
+  const store = createAppStore(documents, chat ? 'home' : 'notes')
   const chatStore = chat ? createChatStore(chat) : null
 
   // Theme first, so the first paint already has the right tokens (no flash).

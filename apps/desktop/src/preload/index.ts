@@ -34,6 +34,7 @@ const bridge: NoesisBridge = {
       ),
     points: {
       list: () => ipcRenderer.invoke("points:list"),
+      mastery: () => ipcRenderer.invoke("points:mastery"),
       create: (title) => ipcRenderer.invoke("points:create", title),
     },
   },

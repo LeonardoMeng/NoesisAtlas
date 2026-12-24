@@ -1,4 +1,5 @@
 import { mountApp } from '.'
+import { fixtureLearning } from './dev/fixture-learning'
 import { fixtureNotes } from './dev/fixture-notes'
 import { createMemoryClient } from './dev/memory-client'
 import { createScriptedChat } from './dev/scripted-chat'
@@ -10,5 +11,5 @@ Softmax turns scores into weights: $w_i = e^{s_i} / \\sum_j e^{s_j}$. Your note 
 
 mountApp({
   documents: createMemoryClient('Test notes', fixtureNotes),
-  chat: createScriptedChat(REPLY),
+  chat: createScriptedChat(REPLY, undefined, fixtureLearning),
 })

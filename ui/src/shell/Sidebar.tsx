@@ -4,7 +4,8 @@ import { useChatStore } from '../chat/context'
 import { PageTree } from './PageTree'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
-import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PlusIcon, SearchIcon } from './Icons'
+import { HomePanel } from '../home/HomePanel'
+import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PageGlyphIcon, PlusIcon, SearchIcon } from './Icons'
 
 export function Sidebar({ width }: { width: number }): JSX.Element {
   const readOnly = useApp((state) => state.documents.readOnly)
@@ -19,7 +20,8 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
   const t = useT()
 
   const modules = [
-    { id: 'home' as const, label: t('sidebar.home'), Icon: HomeIcon },
+    ...(hasChat ? [{ id: 'home' as const, label: t('sidebar.home'), Icon: HomeIcon }] : []),
+    { id: 'notes' as const, label: t('sidebar.notes'), Icon: PageGlyphIcon },
     ...(hasChat ? [{ id: 'chat' as const, label: t('sidebar.chat'), Icon: ChatIcon }] : []),
   ]
 
@@ -49,14 +51,14 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
               onClick={() => setSection(id)}
             >
               <Icon size={15} />
-              {section === id && <span>{label}</span>}
+              <span>{label}</span>
             </button>
           ))}
         </nav>
 
-        {section === 'chat' ? (
-          <ChatPanel />
-        ) : (
+        {section === 'home' && <HomePanel />}
+        {section === 'chat' && <ChatPanel />}
+        {section === 'notes' && (
           <div className="sidebar__panel">
             <div className="sidebar__section" title={workspaceName}>
               <span className="sidebar__section-name">{workspaceName || t('sidebar.private')}</span>

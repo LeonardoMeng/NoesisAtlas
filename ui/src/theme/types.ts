@@ -26,6 +26,12 @@ export interface ThemeColor {
   quoteBar: string
   overlay: string
   danger: string
+  /** Mastery of a layer; one with no evidence uses codeBg. */
+  masteryLearning: string
+  masteryMastered: string
+  masteryReview: string
+  /** masteryReview, dark enough for small text. */
+  masteryReviewText: string
   /** Syntax highlighting for fenced code. */
   syntaxKeyword: string
   syntaxString: string

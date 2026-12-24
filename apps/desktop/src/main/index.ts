@@ -112,6 +112,7 @@ function registerIpc(): void {
     chat?.decideEdit(id, accepted === true),
   );
   ipcMain.handle("points:list", () => chat?.points() ?? []);
+  ipcMain.handle("points:mastery", () => chat?.mastery() ?? []);
   ipcMain.handle("points:create", (_event, title: string) => requireChat().createPoint(title));
 
   ipcMain.on("shell:keymap", (_event, next: Keymap) => {
