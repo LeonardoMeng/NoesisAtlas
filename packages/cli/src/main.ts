@@ -2,6 +2,9 @@ import { resolve } from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline";
 import {
+  createRecordEvidenceTool,
+  EvidenceLog,
+  loadPoints,
   runTurn,
   SessionLog,
   ToolRegistry,
@@ -9,10 +12,9 @@ import {
 } from "@noesis/core";
 import { ResponsesApiError, ResponsesApiProvider } from "@noesis/llm";
 import { NodeLocalVault } from "@noesis/vault";
+import { buildInstructions } from "./instructions";
 import { ScriptedModelProvider } from "./model";
 import { echoTool } from "./tools";
-
-const INSTRUCTIONS = "You are NoesisAtlas, a learning agent.";
 
 function createModel(): ModelProvider {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -49,9 +51,21 @@ async function main(): Promise<void> {
     invocationDir,
     process.env.NOESIS_VAULT ?? ".noesis-vault",
   );
-  const sessionLog = new SessionLog(new NodeLocalVault(vaultRoot));
+  const vault = new NodeLocalVault(vaultRoot);
+  const sessionLog = new SessionLog(vault);
   const sessionId = process.env.NOESIS_SESSION ?? "default";
   const session = await sessionLog.load(sessionId);
+
+  const evidenceLog = new EvidenceLog(
+    vault,
+    process.env.NOESIS_DEVICE ?? "default",
+  );
+  const points = await loadPoints(vault);
+  // Evidence must refer to a point, so without points the tool cannot succeed.
+  if (points.length > 0) {
+    tools.register(createRecordEvidenceTool({ session, evidenceLog, points }));
+  }
+  const instructions = buildInstructions(points);
 
   const readline = createInterface({ input: stdin, output: stdout });
   const lines = readline[Symbol.asyncIterator]();
@@ -59,6 +73,11 @@ async function main(): Promise<void> {
   stdout.write("NoesisAtlas REPL — type /exit to quit, Ctrl+D to end.\n");
   stdout.write(
     `Vault: ${vaultRoot}\nSession: ${sessionId} (${session.events.length} events loaded)\n`,
+  );
+  stdout.write(
+    points.length > 0
+      ? `Points: ${points.length}\nEvidence: ${evidenceLog.path}\n`
+      : "Points: none, so record_evidence is off (add .noesis/points/<id>.json)\n",
   );
 
   try {
@@ -89,7 +108,7 @@ async function main(): Promise<void> {
           model,
           session,
           userInput,
-          instructions: INSTRUCTIONS,
+          instructions,
           tools,
           signal: abortController.signal,
           onSessionEvent: (event) =>

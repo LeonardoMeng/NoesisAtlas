@@ -1,6 +1,9 @@
 export type { CoreEvent } from "./core-event";
 export { buildModelRequest, toModelMessage } from "./context";
 export type { BuildModelRequestInput } from "./context";
+export { isEvidenceRecord, parseRecordEvidenceArgs } from "./evidence";
+export type { EvidenceRecord, RecordEvidenceArgs } from "./evidence";
+export { EvidenceLog } from "./evidence-log";
 export type {
   ModelEvent,
   ModelMessage,
@@ -10,6 +13,10 @@ export type {
   ToolCall,
   ToolSpec,
 } from "./model";
+export { loadPoints } from "./points";
+export type { Point } from "./points";
+export { createRecordEvidenceTool } from "./record-evidence";
+export type { RecordEvidenceToolOptions } from "./record-evidence";
 export { Session } from "./session";
 export type {
   SessionEvent,

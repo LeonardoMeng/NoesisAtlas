@@ -134,6 +134,12 @@ In the REPL, `/exit` or Ctrl+D quits and Ctrl+C cancels the current turn. Sessio
 is appended to `.noesis-vault/.noesis/users/me/sessions/default.jsonl` in the directory
 where npm was invoked, and loaded again on the next start. Override with
 `NOESIS_VAULT=...` and `NOESIS_SESSION=...`.
+
+The `record_evidence` tool is on when the vault has at least one knowledge point, for
+example `.noesis-vault/.noesis/points/qkv.json` containing
+`{ "id": "qkv", "title": "Query, Key and Value" }`. Records are appended to
+`.noesis/users/me/devices/default/evidence.jsonl` in the vault. Set a different
+`NOESIS_DEVICE=...` on each device that shares a vault.
 See [the latest walkthrough](docs/learning/06-vault-session-log-codex-comparison.md)
 for the current vertical slice and how it compares with Codex.
 
