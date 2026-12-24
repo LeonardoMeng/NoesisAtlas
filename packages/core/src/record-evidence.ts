@@ -1,4 +1,5 @@
 import {
+  EVIDENCE_FORMS,
   EVIDENCE_HINTS,
   EVIDENCE_LAYERS,
   EVIDENCE_OUTCOMES,
@@ -9,6 +10,7 @@ import {
   type RecordEvidenceArgs,
 } from "./evidence";
 import type { EvidenceLog } from "./evidence-log";
+import { openMisconceptions } from "./mastery";
 import type { Point } from "./points";
 import type { Session, SessionEvent } from "./session";
 import type { ToolDefinition, ToolResult } from "./tools";
@@ -17,6 +19,8 @@ export interface RecordEvidenceToolOptions {
   session: Session;
   evidenceLog: EvidenceLog;
   points: readonly Point[];
+  /** Evidence from every device. A misconception to resolve may be in any of them. */
+  loadEvidence: () => Promise<EvidenceRecord[]>;
   /** Injectable for deterministic tests. */
   nextId?: () => string;
 }
@@ -29,6 +33,7 @@ export function createRecordEvidenceTool({
   session,
   evidenceLog,
   points,
+  loadEvidence,
   nextId = () => `ev_${crypto.randomUUID()}`,
 }: RecordEvidenceToolOptions): ToolDefinition {
   return {
@@ -73,6 +78,23 @@ export function createRecordEvidenceTool({
             type: "string",
             description: 'What the hint was. Required unless hint is "none".',
           },
+          form: {
+            type: "string",
+            enum: [...EVIDENCE_FORMS],
+            description:
+              "What the question asked for: recall a fact, explain why or how, compare two things, predict what happens, calculate, write or read code, or handle a new scenario.",
+          },
+          misconception: {
+            type: "string",
+            description:
+              "Only when the answer shows a wrong belief, not just a gap: that belief in one sentence, in the learner's language.",
+          },
+          resolves: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "Ids of listed open misconceptions that this answer, correct and without a hint, shows are gone.",
+          },
         },
         required: [
           "pointId",
@@ -82,6 +104,7 @@ export function createRecordEvidenceTool({
           "outcome",
           "reason",
           "hint",
+          "form",
         ],
         additionalProperties: false,
       },
@@ -93,6 +116,9 @@ export function createRecordEvidenceTool({
         return toolError(parsed.error);
       }
       const { args } = parsed;
+      if (args.form === undefined) {
+        return toolError(`"form" must be one of ${EVIDENCE_FORMS.join(", ")}`);
+      }
 
       if (!points.some((point) => point.id === args.pointId)) {
         return toolError(`unknown pointId "${args.pointId}"`);
@@ -118,6 +144,22 @@ export function createRecordEvidenceTool({
       );
       if (duplicate) {
         return { content: `already recorded: ${duplicate.id}` };
+      }
+
+      if (args.resolves) {
+        if (args.outcome !== "correct" || args.hint !== "none") {
+          return toolError(
+            '"resolves" needs a correct answer without a hint; leave it out',
+          );
+        }
+        const open = openMisconceptions(await loadEvidence());
+        const wrong = args.resolves.find(
+          (id) =>
+            !open.some((item) => item.id === id && item.pointId === args.pointId),
+        );
+        if (wrong !== undefined) {
+          return toolError(`no open misconception "${wrong}" on this point`);
+        }
       }
 
       const record: EvidenceRecord = {

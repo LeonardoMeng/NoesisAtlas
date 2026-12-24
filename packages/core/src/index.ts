@@ -3,8 +3,21 @@ export { buildModelRequest, toModelMessage } from "./context";
 export type { BuildModelRequestInput } from "./context";
 export { isEvidenceRecord, parseRecordEvidenceArgs } from "./evidence";
 export type { EvidenceRecord, RecordEvidenceArgs } from "./evidence";
-export { EvidenceLog } from "./evidence-log";
+export { EvidenceLog, loadAllEvidence } from "./evidence-log";
 export { buildInstructions } from "./instructions";
+export {
+  computeMastery,
+  daysBetween,
+  openMisconceptions,
+  progressPercent,
+} from "./mastery";
+export type {
+  Layer,
+  LayerMastery,
+  MasteryChecks,
+  Misconception,
+  PointMastery,
+} from "./mastery";
 export type {
   ModelEvent,
   ModelMessage,
@@ -15,7 +28,7 @@ export type {
   ToolSpec,
 } from "./model";
 export { createPoint, loadPoints } from "./points";
-export type { Point } from "./points";
+export type { KeyPoint, Point } from "./points";
 export { createRecordEvidenceTool } from "./record-evidence";
 export type { RecordEvidenceToolOptions } from "./record-evidence";
 export { Session } from "./session";

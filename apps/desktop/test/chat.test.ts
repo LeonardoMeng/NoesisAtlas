@@ -59,6 +59,7 @@ it("records evidence for an answer and keeps the chat", async () => {
       outcome: "correct",
       reason: "Named its role.",
       hint: "none",
+      form: "explain",
     }),
     say("Right."),
   );
@@ -71,6 +72,10 @@ it("records evidence for an answer and keeps the chat", async () => {
     "utf8",
   );
   expect(JSON.parse(log)).toMatchObject({ pointId: "qkv", sessionId: "one", outcome: "correct" });
+
+  expect(await chat.mastery()).toMatchObject([
+    { pointId: "qkv", layers: [{ status: "unknown" }, { status: "learning" }, {}, {}, {}, {}] },
+  ]);
 
   const stored = updates.flatMap((update) => (update.type === "event" ? [update.event] : []));
   expect(await makeChat().open("one")).toEqual(stored);
@@ -144,6 +149,34 @@ it("does not overwrite a note that changed after the proposal", async () => {
   });
   expect(await note()).toBe(`${NOTE}\nMine.`);
   expect(result).toMatchObject({ isError: true, content: expect.stringContaining("changed") });
+});
+
+it("tells the tutor about misconceptions seen on any device", async () => {
+  const chat = makeChat(say("Hi"));
+  await chat.createPoint("QKV");
+  const record = {
+    id: "ev_other",
+    schemaVersion: 1,
+    pointId: "qkv",
+    layer: "L3",
+    question: "Why scale?",
+    quotes: ["to sum to one"],
+    outcome: "incorrect",
+    reason: "That is softmax.",
+    hint: "none",
+    misconception: "Scaling makes the weights sum to 1",
+    at: "2026-12-20T10:00:00.000Z",
+    sessionId: "s",
+    answerEventId: "e",
+    source: "chat",
+  };
+  await vault.write(
+    ".noesis/users/me/devices/other-device/evidence.jsonl",
+    new TextEncoder().encode(`${JSON.stringify(record)}\n`),
+  );
+  await chat.send("one", "Hello");
+  expect(requests[0]?.instructions).toContain("ev_other (qkv, L3): Scaling makes");
+  expect(await chat.mastery()).toMatchObject([{ misconceptions: [{ id: "ev_other" }] }]);
 });
 
 it("offers record_evidence only once there is a knowledge point", async () => {

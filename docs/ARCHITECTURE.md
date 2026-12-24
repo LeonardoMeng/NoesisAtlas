@@ -337,7 +337,7 @@ M0 之后不一定严格按顺序；M5 可以在 M4 之前（外部 harness 恰�
 
 ## 14. 还没定的事
 
-- Evidence 的最终字段、outcome 枚举、mastery / 排期的算法（先简单，后调）。
+- 复习间隔要不要逐次拉长（现在固定 14 天，见 ADR-0006）。
 - 编辑器 v1 是否只读（本稿建议是）。
 - API key 的具体存储策略与首次配置流程。
 - 第一个 SyncBackend 是 git 还是 Google Drive。
@@ -354,3 +354,4 @@ M0 之后不一定严格按顺序；M5 可以在 M4 之前（外部 harness 恰�
 - [ADR-0003：Evidence 是唯一事实，mastery 派生；evidence 自动入库，其他写入走 proposal](./adr/0003-evidence-and-proposals.md)
 - [ADR-0004：自写薄 loop，同时用外部 harness 验证](./adr/0004-thin-loop-and-external-harness.md)
 - [ADR-0005：改用 TypeScript core、Electron 桌面与 Capacitor 移动壳](./adr/0005-typescript-core.md)
+- [ADR-0006：知识点是主题，每一层按 4 个条件判断掌握](./adr/0006-mastery-rules.md)

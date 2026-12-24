@@ -1,6 +1,22 @@
 import { isEvidenceRecord, type EvidenceRecord } from "./evidence";
 import type { Vault } from "./vault";
 
+const DEVICES_DIR = ".noesis/users/me/devices";
+
+/** The evidence of every device, each record once. */
+export async function loadAllEvidence(vault: Vault): Promise<EvidenceRecord[]> {
+  const byId = new Map<string, EvidenceRecord>();
+  for (const { name, kind } of await vault.list(DEVICES_DIR)) {
+    if (kind !== "directory") {
+      continue;
+    }
+    for (const record of await new EvidenceLog(vault, name).load()) {
+      byId.set(record.id, record);
+    }
+  }
+  return [...byId.values()];
+}
+
 /**
  * Append-only evidence of one device, backed by the Vault port.
  *
@@ -19,7 +35,7 @@ export class EvidenceLog {
       throw new Error(`Invalid device id: ${deviceId}`);
     }
     this.vault = vault;
-    this.path = `.noesis/users/me/devices/${deviceId}/evidence.jsonl`;
+    this.path = `${DEVICES_DIR}/${deviceId}/evidence.jsonl`;
   }
 
   async load(): Promise<EvidenceRecord[]> {

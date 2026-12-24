@@ -4,11 +4,24 @@ import type { Vault } from "./vault";
 export interface Point {
   id: string;
   title: string;
+  /** The heading this point is listed under. It can change at any time. */
+  domain?: string;
+  /** Position among all points; points without one come last. */
+  order?: number;
+  /** What the point covers. Evidence refers to the point, never to one of these. */
+  keyPoints?: KeyPoint[];
+  /** Ids of the points to learn first. */
+  prerequisites?: string[];
+}
+
+export interface KeyPoint {
+  title: string;
+  statement?: string;
 }
 
 const POINTS_DIR = ".noesis/points";
 
-/** Read every point in .noesis/points/<point-id>.json. */
+/** Read every point in .noesis/points/<point-id>.json, in learning order. */
 export async function loadPoints(vault: Vault): Promise<Point[]> {
   const points: Point[] = [];
 
@@ -29,16 +42,49 @@ export async function loadPoints(vault: Vault): Promise<Point[]> {
       throw new Error(`Invalid point JSON at ${path}`);
     }
 
-    const { id, title } = (value ?? {}) as { id?: unknown; title?: unknown };
-    if (typeof title !== "string" || `${String(id)}.json` !== entry.name) {
+    const point = (value ?? {}) as Partial<Point>;
+    if (
+      typeof point.title !== "string" ||
+      `${String(point.id)}.json` !== entry.name
+    ) {
       throw new Error(
         `Invalid point at ${path}: needs "title", and "id" equal to the file name`,
       );
     }
-    points.push({ id: String(id), title });
+    if (!hasValidDetails(point)) {
+      throw new Error(`Invalid domain, order, keyPoints or prerequisites at ${path}`);
+    }
+    const { title, domain, order, keyPoints, prerequisites } = point;
+    points.push({
+      id: String(point.id),
+      title,
+      ...(domain !== undefined ? { domain } : {}),
+      ...(order !== undefined ? { order } : {}),
+      ...(keyPoints !== undefined ? { keyPoints } : {}),
+      ...(prerequisites !== undefined ? { prerequisites } : {}),
+    });
   }
 
-  return points;
+  const orderOf = (point: Point): number => point.order ?? Number.MAX_VALUE;
+  return points.sort((a, b) => orderOf(a) - orderOf(b));
+}
+
+function hasValidDetails({
+  domain,
+  order,
+  keyPoints,
+  prerequisites,
+}: Partial<Point>): boolean {
+  return (
+    (domain === undefined || typeof domain === "string") &&
+    (order === undefined || typeof order === "number") &&
+    (keyPoints === undefined ||
+      (Array.isArray(keyPoints) &&
+        keyPoints.every((keyPoint) => typeof keyPoint?.title === "string"))) &&
+    (prerequisites === undefined ||
+      (Array.isArray(prerequisites) &&
+        prerequisites.every((id) => typeof id === "string")))
+  );
 }
 
 /** Add a point named by the learner. A title that already exists is not added twice. */

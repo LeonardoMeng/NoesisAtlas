@@ -11,6 +11,15 @@ export const EVIDENCE_OUTCOMES = [
   "unknown",
 ] as const;
 export const EVIDENCE_HINTS = ["none", "hinted", "told"] as const;
+export const EVIDENCE_FORMS = [
+  "recall",
+  "explain",
+  "compare",
+  "predict",
+  "calculate",
+  "code",
+  "scenario",
+] as const;
 
 /** What the teacher (the model) fills in when it calls record_evidence. */
 export interface RecordEvidenceArgs {
@@ -24,6 +33,12 @@ export interface RecordEvidenceArgs {
   hint: (typeof EVIDENCE_HINTS)[number];
   /** What the hint was. Required unless hint is "none". */
   hintNote?: string;
+  /** What kind of question it was. Records from before 2026-12-24 have none. */
+  form?: (typeof EVIDENCE_FORMS)[number];
+  /** The wrong belief the answer shows, in one sentence. */
+  misconception?: string;
+  /** Ids of the evidence whose misconceptions this answer shows are gone. */
+  resolves?: string[];
 }
 
 /** One line of evidence.jsonl: the args plus the facts code fills in. */
@@ -48,8 +63,19 @@ export function parseRecordEvidenceArgs(value: unknown): ParseResult {
     return fail("expected an object");
   }
 
-  const { pointId, layer, question, quotes, outcome, reason, hint, hintNote } =
-    value;
+  const {
+    pointId,
+    layer,
+    question,
+    quotes,
+    outcome,
+    reason,
+    hint,
+    hintNote,
+    form,
+    misconception,
+    resolves,
+  } = value;
 
   if (!isText(pointId)) return fail('"pointId" must be a non-empty string');
   if (!isOneOf(EVIDENCE_LAYERS, layer)) {
@@ -72,6 +98,18 @@ export function parseRecordEvidenceArgs(value: unknown): ParseResult {
   if (hint !== "none" && !isText(hintNote)) {
     return fail('"hintNote" is required unless "hint" is "none"');
   }
+  if (form !== undefined && !isOneOf(EVIDENCE_FORMS, form)) {
+    return fail(`"form" must be one of ${EVIDENCE_FORMS.join(", ")}`);
+  }
+  if (misconception !== undefined && typeof misconception !== "string") {
+    return fail('"misconception" must be a string');
+  }
+  if (
+    resolves !== undefined &&
+    (!Array.isArray(resolves) || !resolves.every(isText))
+  ) {
+    return fail('"resolves" must be an array of evidence ids');
+  }
 
   // Copy known fields only, so extra ones from the model are never stored.
   return {
@@ -85,6 +123,9 @@ export function parseRecordEvidenceArgs(value: unknown): ParseResult {
       reason,
       hint,
       ...(isText(hintNote) ? { hintNote } : {}),
+      ...(form !== undefined ? { form } : {}),
+      ...(isText(misconception) ? { misconception } : {}),
+      ...(resolves !== undefined && resolves.length > 0 ? { resolves } : {}),
     },
   };
 }

@@ -140,7 +140,9 @@ where npm was invoked, and loaded again on the next start. Override with
 
 The `record_evidence` tool is on when the vault has at least one knowledge point, for
 example `.noesis-vault/.noesis/points/qkv.json` containing
-`{ "id": "qkv", "title": "Query, Key and Value" }`. Records are appended to
+`{ "id": "qkv", "title": "Query, Key and Value" }`. Optional fields are `domain`, `order`,
+`keyPoints` and `prerequisites`. The Home page of the desktop app shows mastery per point
+([rules](docs/adr/0006-mastery-rules.md)). Records are appended to
 `.noesis/users/me/devices/default/evidence.jsonl` in the vault. Set a different
 `NOESIS_DEVICE=...` on each device that shares a vault.
 See [the latest walkthrough](docs/learning/06-vault-session-log-codex-comparison.md)
@@ -150,7 +152,7 @@ for the current vertical slice and how it compares with Codex.
 
 - [Architecture](docs/ARCHITECTURE.md) — the file-first learning agent, its core boundary, data model and milestones
 - [Nexus reuse checklist](docs/NEXUS-REUSE.md) — what is worth carrying over from the Nexus editor
-- [Architecture decision records](docs/adr/) — Vault vs Sync, TypeScript core boundary, evidence & proposals, thin loop
+- [Architecture decision records](docs/adr/) — Vault vs Sync, TypeScript core boundary, evidence & proposals, thin loop, mastery rules
 - [Learning notes](docs/learning/README.md) — Codex excerpts and the first loop walkthrough
 
 ## Philosophy

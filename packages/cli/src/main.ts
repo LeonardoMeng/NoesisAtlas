@@ -5,7 +5,9 @@ import {
   buildInstructions,
   createRecordEvidenceTool,
   EvidenceLog,
+  loadAllEvidence,
   loadPoints,
+  openMisconceptions,
   runTurn,
   SessionLog,
   ToolRegistry,
@@ -63,9 +65,19 @@ async function main(): Promise<void> {
   const points = await loadPoints(vault);
   // Evidence must refer to a point, so without points the tool cannot succeed.
   if (points.length > 0) {
-    tools.register(createRecordEvidenceTool({ session, evidenceLog, points }));
+    tools.register(
+      createRecordEvidenceTool({
+        session,
+        evidenceLog,
+        points,
+        loadEvidence: () => loadAllEvidence(vault),
+      }),
+    );
   }
-  const instructions = buildInstructions(points);
+  const instructions = buildInstructions(
+    points,
+    openMisconceptions(await loadAllEvidence(vault)),
+  );
 
   const readline = createInterface({ input: stdin, output: stdout });
   const lines = readline[Symbol.asyncIterator]();

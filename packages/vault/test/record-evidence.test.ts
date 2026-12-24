@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   createRecordEvidenceTool,
   EvidenceLog,
+  loadAllEvidence,
   loadPoints,
+  openMisconceptions,
   runTurn,
   Session,
   ToolRegistry,
@@ -26,6 +28,7 @@ const args = {
   reason: "老师判断：方向正确",
   hint: "hinted",
   hintNote: "问了谁在找信息",
+  form: "explain",
 };
 
 function setup(vault: Vault = new MemoryVault()) {
@@ -41,6 +44,7 @@ function setup(vault: Vault = new MemoryVault()) {
     session,
     evidenceLog,
     points,
+    loadEvidence: () => loadAllEvidence(vault),
     nextId: () => `ev_${++evidence}`,
   });
   const say = (content: string) =>
@@ -112,6 +116,34 @@ describe("record_evidence", () => {
     say("不知道");
     await tool.execute({ ...unknown, question: "为什么要除以 √d_k？" });
     expect(await evidenceLog.load()).toHaveLength(2);
+  });
+
+  it("resolves a misconception only with an unaided correct answer", async () => {
+    const vault = new MemoryVault();
+    const { evidenceLog, tool, say } = setup(vault);
+    say("所以是它的Q和小猫的K");
+    await tool.execute({ ...args, outcome: "incorrect", misconception: "Q 和 K 来自同一个词" });
+
+    say("它的Q和小猫的K，来自两个词");
+    const fixed = { ...args, resolves: ["ev_1"] };
+    expect(await tool.execute(fixed)).toMatchObject({ isError: true });
+    const { hintNote: _hintNote, ...unaided } = { ...fixed, hint: "none" };
+    expect(await tool.execute({ ...unaided, pointId: "softmax" })).toMatchObject({
+      isError: true,
+      content: expect.stringContaining("ev_1"),
+    });
+    expect(await tool.execute(unaided)).toEqual({ content: "recorded: ev_2" });
+    expect(openMisconceptions(await evidenceLog.load())).toEqual([]);
+  });
+
+  it("asks for the form of the question", async () => {
+    const { tool, say } = setup();
+    say("所以是它的Q和小猫的K");
+    const { form: _form, ...rest } = args;
+    expect(await tool.execute(rest)).toMatchObject({
+      isError: true,
+      content: expect.stringContaining('"form"'),
+    });
   });
 
   it("lets the model correct a rejected call within one turn", async () => {

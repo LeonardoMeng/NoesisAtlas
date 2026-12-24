@@ -1,13 +1,17 @@
 import {
   buildInstructions,
+  computeMastery,
   createPoint,
   createRecordEvidenceTool,
   EvidenceLog,
+  loadAllEvidence,
   loadPoints,
+  openMisconceptions,
   runTurn,
   SessionLog,
   ToolRegistry,
   type Point,
+  type PointMastery,
   type SessionEvent,
   type Vault,
 } from "@noesis/core";
@@ -69,6 +73,12 @@ export class Chat {
     return loadPoints(this.vault);
   }
 
+  async mastery(): Promise<PointMastery[]> {
+    const [points, evidence] = await Promise.all([this.points(), loadAllEvidence(this.vault)]);
+    const now = new Date();
+    return points.map((point) => computeMastery(point.id, evidence, now));
+  }
+
   createPoint(title: string): Promise<Point> {
     return createPoint(this.vault, title);
   }
@@ -113,6 +123,7 @@ export class Chat {
     try {
       const session = await this.sessions.load(chatId);
       const points = await this.points();
+      const misconceptions = openMisconceptions(await loadAllEvidence(this.vault));
       const tools = new ToolRegistry();
       for (const tool of createReadTools(notes)) {
         tools.register(tool);
@@ -127,7 +138,12 @@ export class Chat {
       // Evidence must refer to a point, so without points the tool cannot succeed.
       if (points.length > 0) {
         tools.register(
-          createRecordEvidenceTool({ session, evidenceLog: this.evidence, points }),
+          createRecordEvidenceTool({
+            session,
+            evidenceLog: this.evidence,
+            points,
+            loadEvidence: () => loadAllEvidence(this.vault),
+          }),
         );
       }
 
@@ -135,7 +151,7 @@ export class Chat {
         model: model.provider,
         session,
         userInput: text,
-        instructions: `${buildInstructions(points)}\n\n${NOTE_RULES}`,
+        instructions: `${buildInstructions(points, misconceptions)}\n\n${NOTE_RULES}`,
         tools,
         signal: controller.signal,
         onSessionEvent: async (stored) => {
