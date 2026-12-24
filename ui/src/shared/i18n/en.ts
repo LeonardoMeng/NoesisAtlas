@@ -15,6 +15,7 @@ export const en = {
   // ---- sidebar ----------------------------------------------------------
   'sidebar.search': 'Search or ask',
   'sidebar.home': 'Home',
+  'sidebar.chat': 'Chat',
   'sidebar.private': 'Private',
   'sidebar.empty': 'This workspace is empty — press ⌘N to create a page.',
 
@@ -162,6 +163,25 @@ export const en = {
   'editor.slash.mathHint': 'Block formula ($$…$$)',
   'editor.block.delete': 'Delete block',
   'editor.block.cancel': 'Cancel',
+
+  'chat.newChat': 'New chat',
+  'chat.recent': 'Recent',
+  'chat.noChats': 'No chats yet',
+  'chat.points': 'Knowledge points',
+  'chat.addPoint': 'Add a knowledge point',
+  'chat.pointTitle': 'e.g. Query, Key and Value',
+  'chat.noPoints': 'None yet. Evidence is recorded once there is one.',
+  'chat.startTitle': 'Where should we start?',
+  'chat.placeholder': 'Ask or answer…',
+  'chat.send': 'Send',
+  'chat.stop': 'Stop',
+  'chat.thinking': 'Thinking…',
+  'chat.stopped': 'Stopped. The unfinished reply was not saved.',
+  'chat.failed': 'This turn failed: {message}',
+  'chat.tool': 'Tool: {name}',
+  'chat.evidence': 'Evidence recorded · {point} · {layer} · {outcome}',
+  'chat.noModel': 'No model is configured. Set OPENAI_API_KEY and start the app again.',
+  'chat.noWorkspace': 'Open a notes folder first; chats are kept with it.',
 
   'native.about': 'About {name}',
   'native.hide': 'Hide',

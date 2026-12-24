@@ -151,8 +151,11 @@ interface DropTarget {
   position: 'before' | 'after' | 'inside'
 }
 
+export type Section = 'home' | 'chat'
+
 export interface AppState {
   documents: DocumentClient
+  section: Section
   ready: boolean
   root: string | null
   workspaceName: string
@@ -192,6 +195,7 @@ export interface AppState {
   dragging: string | null
   dropTarget: DropTarget | null
 
+  setSection: (section: Section) => void
   boot: () => Promise<void>
   refresh: () => Promise<void>
   openPage: (relPath: string) => Promise<void>
@@ -371,6 +375,7 @@ export function createAppStore(documents: DocumentClient): AppStore {
     }
 
     store.setState({
+      section: 'home',
       activeRel: relPath,
       doc,
       tabs,
@@ -384,6 +389,7 @@ export function createAppStore(documents: DocumentClient): AppStore {
 
   const store = createStore<AppState>((set, get) => ({
     documents,
+    section: 'home',
     ready: false,
     root: null,
     workspaceName: '',
@@ -417,6 +423,8 @@ export function createAppStore(documents: DocumentClient): AppStore {
     locale: initialLocale(),
     dragging: null,
     dropTarget: null,
+
+    setSection: (section) => set({ section }),
 
     boot: async () => {
       if (get().ready) return

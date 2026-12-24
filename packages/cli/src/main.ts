@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline";
 import {
+  buildInstructions,
   createRecordEvidenceTool,
   EvidenceLog,
   loadPoints,
@@ -12,7 +13,6 @@ import {
 } from "@noesis/core";
 import { ResponsesApiError, ResponsesApiProvider } from "@noesis/llm";
 import { NodeLocalVault } from "@noesis/vault";
-import { buildInstructions } from "./instructions";
 import { ScriptedModelProvider } from "./model";
 import { echoTool } from "./tools";
 

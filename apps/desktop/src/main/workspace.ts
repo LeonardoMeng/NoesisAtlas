@@ -7,7 +7,7 @@ import { watchFolder } from "./watch";
 
 export interface OpenWorkspace {
   info: Workspace;
-  vault: Pick<NodeLocalVault, "read">;
+  vault: NodeLocalVault;
   notes: VaultNotes;
   close(): void;
 }

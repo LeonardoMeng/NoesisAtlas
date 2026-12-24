@@ -1,6 +1,8 @@
 import { Session, type SessionEvent } from "./session";
 import type { Vault } from "./vault";
 
+const SESSIONS_DIR = ".noesis/users/me/sessions";
+
 /**
  * Append-only JSONL persistence for a Session, backed by the Vault port.
  *
@@ -21,7 +23,15 @@ export class SessionLog {
     ) {
       throw new Error(`Invalid session id: ${sessionId}`);
     }
-    return `.noesis/users/me/sessions/${sessionId}.jsonl`;
+    return `${SESSIONS_DIR}/${sessionId}.jsonl`;
+  }
+
+  /** Ids of every stored session, in no particular order. */
+  async list(): Promise<string[]> {
+    const entries = await this.vault.list(SESSIONS_DIR);
+    return entries
+      .filter(({ kind, name }) => kind === "file" && name.endsWith(".jsonl"))
+      .map(({ name }) => name.slice(0, -".jsonl".length));
   }
 
   async load(sessionId: string): Promise<Session> {

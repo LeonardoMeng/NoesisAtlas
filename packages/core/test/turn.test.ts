@@ -505,6 +505,50 @@ describe("runTurn", () => {
     expect(session.events).toEqual([]);
   });
 
+  it("stores a result for every tool call when the turn is stopped", async () => {
+    const controller = new AbortController();
+    const model = recordedModel([
+      [
+        { type: "tool_call_complete", call: { id: "a", name: "stop", arguments: {} } },
+        { type: "tool_call_complete", call: { id: "b", name: "stop", arguments: {} } },
+        { type: "completed" },
+      ],
+    ]);
+    let runs = 0;
+    const tools = new ToolRegistry();
+    tools.register({
+      spec: { name: "stop", description: "", inputSchema: {} },
+      execute: () => {
+        runs++;
+        controller.abort();
+        return { content: "done" };
+      },
+    });
+    const session = makeSession();
+
+    await expect(
+      collect(
+        runTurn({
+          model,
+          session,
+          userInput: "hello",
+          instructions,
+          tools,
+          signal: controller.signal,
+        }),
+      ),
+    ).rejects.toThrow("Turn aborted");
+    expect(runs).toBe(1);
+    expect(
+      session.events.flatMap((event) =>
+        event.type === "tool_result" ? [[event.toolCallId, event.isError]] : [],
+      ),
+    ).toEqual([
+      ["a", false],
+      ["b", true],
+    ]);
+  });
+
   it("keeps canonical history across turns and projects it into later requests", async () => {
     const model = recordedModel([
       [

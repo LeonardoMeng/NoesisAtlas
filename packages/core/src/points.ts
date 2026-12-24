@@ -40,3 +40,36 @@ export async function loadPoints(vault: Vault): Promise<Point[]> {
 
   return points;
 }
+
+/** Add a point named by the learner. A title that already exists is not added twice. */
+export async function createPoint(vault: Vault, title: string): Promise<Point> {
+  const name = title.trim();
+  if (name === "") {
+    throw new Error("A knowledge point needs a title");
+  }
+  const points = await loadPoints(vault);
+  const existing = points.find((point) => point.title === name);
+  if (existing) {
+    return existing;
+  }
+
+  const base =
+    name
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "point";
+  const taken = new Set(points.map((point) => point.id));
+  let id = base;
+  for (let suffix = 2; taken.has(id); suffix++) {
+    id = `${base}-${suffix}`;
+  }
+
+  const point: Point = { id, title: name };
+  await vault.write(
+    `${POINTS_DIR}/${id}.json`,
+    new TextEncoder().encode(`${JSON.stringify(point, null, 2)}\n`),
+  );
+  return point;
+}

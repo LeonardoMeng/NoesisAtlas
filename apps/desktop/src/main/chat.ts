@@ -1,0 +1,160 @@
+import {
+  buildInstructions,
+  createPoint,
+  createRecordEvidenceTool,
+  EvidenceLog,
+  loadPoints,
+  runTurn,
+  SessionLog,
+  ToolRegistry,
+  type Point,
+  type SessionEvent,
+  type Vault,
+} from "@noesis/core";
+import type { ChatSummary, ChatUpdate, TurnOutcome } from "@noesis/ui/chat/client";
+import type { VaultNotes } from "@noesis/ui/notes/vault-notes";
+import type { Model } from "./model";
+import { createNoteTools, NOTE_RULES } from "./note-tools";
+
+const TITLE_CHARS = 60;
+
+export interface ChatOptions {
+  vault: Vault;
+  notes: VaultNotes;
+  model: Model | null;
+  deviceId: string;
+  onUpdate: (chatId: string, update: ChatUpdate) => void;
+}
+
+/** Runs the tutor for one open folder. Its records live in the vault. */
+export class Chat {
+  private readonly options: ChatOptions;
+  private readonly vault: Vault;
+  private readonly sessions: SessionLog;
+  private readonly evidence: EvidenceLog;
+  private running: AbortController | null = null;
+
+  constructor(options: ChatOptions) {
+    this.options = options;
+    this.vault = learningRecordsOnly(options.vault);
+    this.sessions = new SessionLog(this.vault);
+    this.evidence = new EvidenceLog(this.vault, options.deviceId);
+  }
+
+  async list(): Promise<ChatSummary[]> {
+    const chats: ChatSummary[] = [];
+    for (const id of await this.sessions.list()) {
+      try {
+        const { events } = await this.sessions.load(id);
+        const first = events.find((event) => event.type === "user_message");
+        const last = events.at(-1);
+        if (first && last) {
+          chats.push({ id, title: first.content.slice(0, TITLE_CHARS), updatedAt: last.at });
+        }
+      } catch (error) {
+        // One damaged log must not hide every other chat.
+        console.error("[chat]", error);
+      }
+    }
+    return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async open(chatId: string): Promise<readonly SessionEvent[]> {
+    return (await this.sessions.load(chatId)).events;
+  }
+
+  points(): Promise<Point[]> {
+    return loadPoints(this.vault);
+  }
+
+  createPoint(title: string): Promise<Point> {
+    return createPoint(this.vault, title);
+  }
+
+  stop(): void {
+    this.running?.abort();
+  }
+
+  async send(chatId: string, text: string): Promise<TurnOutcome> {
+    const { model, notes, onUpdate } = this.options;
+    if (!model) {
+      return { status: "failed", message: "No model is configured" };
+    }
+    // Turns append to the same evidence file, so they must not overlap.
+    if (this.running) {
+      return { status: "failed", message: "Another turn is still running" };
+    }
+
+    const controller = new AbortController();
+    this.running = controller;
+    try {
+      const session = await this.sessions.load(chatId);
+      const points = await this.points();
+      const tools = new ToolRegistry();
+      for (const tool of createNoteTools(notes)) {
+        tools.register(tool);
+      }
+      // Evidence must refer to a point, so without points the tool cannot succeed.
+      if (points.length > 0) {
+        tools.register(
+          createRecordEvidenceTool({ session, evidenceLog: this.evidence, points }),
+        );
+      }
+
+      for await (const event of runTurn({
+        model: model.provider,
+        session,
+        userInput: text,
+        instructions: `${buildInstructions(points)}\n\n${NOTE_RULES}`,
+        tools,
+        signal: controller.signal,
+        onSessionEvent: async (stored) => {
+          await this.sessions.append(chatId, stored);
+          onUpdate(chatId, { type: "event", event: stored });
+        },
+      })) {
+        if (event.type === "assistant_text_delta") {
+          onUpdate(chatId, { type: "text_delta", text: event.text });
+        }
+      }
+      return { status: "completed" };
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return { status: "stopped" };
+      }
+      console.error("[chat]", error);
+      return {
+        status: "failed",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    } finally {
+      this.running = null;
+    }
+  }
+}
+
+/** A vault that can be written only under `.noesis`, so a chat never changes a note. */
+export function learningRecordsOnly(vault: Vault): Vault {
+  const check = (path: string): void => {
+    if (!path.startsWith(".noesis/")) {
+      throw new Error(`Not a learning record: ${path}`);
+    }
+  };
+  return {
+    read: (path) => vault.read(path),
+    list: (dir) => vault.list(dir),
+    write: async (path, bytes, ifRevision) => {
+      check(path);
+      return vault.write(path, bytes, ifRevision);
+    },
+    delete: async (path) => {
+      check(path);
+      await vault.delete(path);
+    },
+    rename: async (from, to) => {
+      check(from);
+      check(to);
+      await vault.rename(from, to);
+    },
+  };
+}

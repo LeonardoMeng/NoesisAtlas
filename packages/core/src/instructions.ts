@@ -1,4 +1,4 @@
-import type { Point } from "@noesis/core";
+import type { Point } from "./points";
 
 const BASE = "You are NoesisAtlas, a learning agent.";
 

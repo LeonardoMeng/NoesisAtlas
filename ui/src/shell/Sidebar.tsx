@@ -1,8 +1,10 @@
 import type { JSX } from 'react'
+import { ChatPanel } from '../chat/ChatPanel'
+import { useChatStore } from '../chat/context'
 import { PageTree } from './PageTree'
 import { useApp } from '../store-context'
 import { useT } from '../i18n'
-import { FolderIcon, HomeIcon, NoesisMark, PlusIcon, SearchIcon } from './Icons'
+import { ChatIcon, FolderIcon, HomeIcon, NoesisMark, PlusIcon, SearchIcon } from './Icons'
 
 export function Sidebar({ width }: { width: number }): JSX.Element {
   const readOnly = useApp((state) => state.documents.readOnly)
@@ -11,7 +13,15 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
   const workspaceName = useApp((state) => state.workspaceName)
   const createChildAtEnd = useApp((state) => state.createChildAtEnd)
   const createFolder = useApp((state) => state.createFolder)
+  const section = useApp((state) => state.section)
+  const setSection = useApp((state) => state.setSection)
+  const hasChat = useChatStore() !== null
   const t = useT()
+
+  const modules = [
+    { id: 'home' as const, label: t('sidebar.home'), Icon: HomeIcon },
+    ...(hasChat ? [{ id: 'chat' as const, label: t('sidebar.chat'), Icon: ChatIcon }] : []),
+  ]
 
   return (
     <aside className="sidebar" style={{ width }}>
@@ -27,41 +37,54 @@ export function Sidebar({ width }: { width: number }): JSX.Element {
           <kbd className="search__kbd">⌘K</kbd>
         </button>
 
-        {/* One entry per module; Chat joins here. */}
         <nav className="quicknav">
-          <button className="quicknav__item is-active" type="button" title={t('sidebar.home')} aria-pressed>
-            <HomeIcon size={15} />
-            <span>{t('sidebar.home')}</span>
-          </button>
+          {modules.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              className={`quicknav__item${section === id ? ' is-active' : ''}`}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={section === id}
+              onClick={() => setSection(id)}
+            >
+              <Icon size={15} />
+              {section === id && <span>{label}</span>}
+            </button>
+          ))}
         </nav>
 
-        <div className="sidebar__panel">
-          <div className="sidebar__section" title={workspaceName}>
-            <span className="sidebar__section-name">{workspaceName || t('sidebar.private')}</span>
-            {!readOnly && (
-              <span className="sidebar__section-actions">
-                <button
-                  type="button"
-                  className="iconbtn iconbtn--sm"
-                  title={t('tree.newFolder')}
-                  onClick={() => void createFolder(null, 'New folder')}
-                >
-                  <FolderIcon size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="iconbtn iconbtn--sm"
-                  title={t('tree.newPage')}
-                  onClick={() => void createChildAtEnd()}
-                >
-                  <PlusIcon size={14} />
-                </button>
-              </span>
-            )}
+        {section === 'chat' ? (
+          <ChatPanel />
+        ) : (
+          <div className="sidebar__panel">
+            <div className="sidebar__section" title={workspaceName}>
+              <span className="sidebar__section-name">{workspaceName || t('sidebar.private')}</span>
+              {!readOnly && (
+                <span className="sidebar__section-actions">
+                  <button
+                    type="button"
+                    className="iconbtn iconbtn--sm"
+                    title={t('tree.newFolder')}
+                    onClick={() => void createFolder(null, 'New folder')}
+                  >
+                    <FolderIcon size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="iconbtn iconbtn--sm"
+                    title={t('tree.newPage')}
+                    onClick={() => void createChildAtEnd()}
+                  >
+                    <PlusIcon size={14} />
+                  </button>
+                </span>
+              )}
+            </div>
+            <PageTree />
+            {pages.length === 0 && <div className="sidebar__hint">{t('sidebar.empty')}</div>}
           </div>
-          <PageTree />
-          {pages.length === 0 && <div className="sidebar__hint">{t('sidebar.empty')}</div>}
-        </div>
+        )}
       </div>
     </aside>
   )

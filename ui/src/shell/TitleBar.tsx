@@ -17,6 +17,7 @@ export function TitleBar(): JSX.Element {
   const tabs = useApp((state) => state.tabs)
   const pages = useApp((state) => state.pages)
   const activeRel = useApp((state) => state.activeRel)
+  const section = useApp((state) => state.section)
   const openPage = useApp((state) => state.openPage)
   const closeTab = useApp((state) => state.closeTab)
   const t = useT()
@@ -58,7 +59,7 @@ export function TitleBar(): JSX.Element {
         <div className="tabs">
           {tabs.map((relPath) => {
             const page = findPage(pages, relPath)
-            const active = relPath === activeRel
+            const active = section === 'home' && relPath === activeRel
             return (
               <div
                 key={relPath}

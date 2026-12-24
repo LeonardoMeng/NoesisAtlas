@@ -1,0 +1,144 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ModelEvent, ModelProvider, ModelRequest } from "@noesis/core";
+import type { ChatUpdate } from "@noesis/ui/chat/client";
+import { createVaultNotes } from "@noesis/ui/notes/vault-notes";
+import { NodeLocalVault } from "@noesis/vault";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { Chat, learningRecordsOnly } from "../src/main/chat";
+
+let root: string;
+let vault: NodeLocalVault;
+let updates: ChatUpdate[];
+let requests: ModelRequest[];
+
+const NOTE = "# QKV\n\nQuery asks, key answers.";
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "noesis-chat-"));
+  await writeFile(join(root, "Attention.md"), NOTE);
+  vault = new NodeLocalVault(root);
+  updates = [];
+  requests = [];
+});
+
+afterEach(() => rm(root, { recursive: true }));
+
+/** Plays one script per request. */
+function makeChat(...scripts: ModelEvent[][]): Chat {
+  const provider: ModelProvider = {
+    async *stream(request) {
+      requests.push(request);
+      yield* scripts.shift() ?? [];
+    },
+  };
+  return new Chat({
+    vault,
+    notes: createVaultNotes(vault),
+    model: { name: "test", provider },
+    deviceId: "test-device",
+    onUpdate: (_chatId, update) => updates.push(update),
+  });
+}
+
+const say = (text: string): ModelEvent[] => [{ type: "text_delta", text }, { type: "completed" }];
+const callTool = (name: string, args: unknown): ModelEvent[] => [
+  { type: "tool_call_complete", call: { id: `call-${name}`, name, arguments: args } },
+  { type: "completed" },
+];
+
+it("records evidence for an answer and keeps the chat", async () => {
+  const chat = makeChat(
+    say("What does the query do?"),
+    callTool("record_evidence", {
+      pointId: "qkv",
+      layer: "L2",
+      question: "What does the query do?",
+      quotes: ["it asks"],
+      outcome: "correct",
+      reason: "Named its role.",
+      hint: "none",
+    }),
+    say("Right."),
+  );
+  await chat.createPoint("QKV");
+  expect(await chat.send("one", "Quiz me")).toEqual({ status: "completed" });
+  expect(await chat.send("one", "I think it asks for a match")).toEqual({ status: "completed" });
+
+  const log = await readFile(
+    join(root, ".noesis/users/me/devices/test-device/evidence.jsonl"),
+    "utf8",
+  );
+  expect(JSON.parse(log)).toMatchObject({ pointId: "qkv", sessionId: "one", outcome: "correct" });
+
+  const stored = updates.flatMap((update) => (update.type === "event" ? [update.event] : []));
+  expect(await makeChat().open("one")).toEqual(stored);
+  expect(await makeChat().list()).toMatchObject([{ id: "one", title: "Quiz me" }]);
+});
+
+it("lets the tutor find and read notes without changing them", async () => {
+  const chat = makeChat(
+    callTool("search_notes", { query: "query" }),
+    callTool("read_note", { path: "Attention.md" }),
+    say("See your note."),
+  );
+  await chat.send("one", "What do my notes say?");
+  const results = requests[2]?.messages.filter((message) => message.role === "tool");
+  expect(results?.[0]?.content).toContain("[Attention](<Attention.md>)");
+  expect(results?.[1]?.content).toContain("key answers");
+  expect(await readFile(join(root, "Attention.md"), "utf8")).toBe(NOTE);
+  await expect(learningRecordsOnly(vault).write("Attention.md", new Uint8Array())).rejects.toThrow(
+    "Not a learning record",
+  );
+});
+
+it("offers record_evidence only once there is a knowledge point", async () => {
+  const chat = makeChat(say("Hi"), say("Hi"));
+  const offered = (index: number) => requests[index]?.tools.map((tool) => tool.name);
+  await chat.send("one", "Hello");
+  expect(offered(0)).toEqual(["search_notes", "read_note"]);
+  await chat.createPoint("QKV");
+  await chat.send("one", "Hello again");
+  expect(offered(1)).toContain("record_evidence");
+});
+
+it("stops a turn, refuses a second one meanwhile, and can go on afterwards", async () => {
+  let started = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  let block = true;
+  const provider: ModelProvider = {
+    async *stream(_request, options) {
+      if (block) {
+        started();
+        await new Promise((_resolve, reject) =>
+          options?.signal?.addEventListener("abort", () => reject(new Error("aborted"))),
+        );
+      }
+      yield* say("Done");
+    },
+  };
+  const chat = new Chat({
+    vault,
+    notes: createVaultNotes(vault),
+    model: { name: "test", provider },
+    deviceId: "test-device",
+    onUpdate: () => {},
+  });
+  const turn = chat.send("one", "Hello");
+  await waiting;
+  expect(await chat.send("two", "Hello")).toMatchObject({ status: "failed" });
+  chat.stop();
+  expect(await turn).toEqual({ status: "stopped" });
+  block = false;
+  expect(await chat.send("one", "Again")).toEqual({ status: "completed" });
+});
+
+it("reports a model error instead of throwing", async () => {
+  expect(await makeChat([]).send("one", "Hello")).toMatchObject({
+    status: "failed",
+    message: expect.stringContaining("ended before"),
+  });
+});

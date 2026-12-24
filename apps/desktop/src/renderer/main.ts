@@ -7,4 +7,4 @@ declare global {
   }
 }
 
-mountApp(window.noesis.documents, window.noesis.shell);
+mountApp(window.noesis);

@@ -5,6 +5,8 @@ import { STYLE_COMMAND_PREFIX } from './shared/styles'
 import { applyStylePreset, getCurrentEditor, insertAnnotationAtCursor } from './editor/current'
 import { Sidebar } from './shell/Sidebar'
 import { TitleBar } from './shell/TitleBar'
+import { ChatView } from './chat/ChatView'
+import { useChatStore } from './chat/context'
 import { MainPane } from './shell/MainPane'
 import { RightRail } from './shell/RightRail'
 import { Splitter } from './shell/Splitter'
@@ -65,6 +67,9 @@ function runCommand(store: AppStore, id: string): void {
 export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
   const store = useAppStore()
   const documents = useApp((state) => state.documents)
+  const chatStore = useChatStore()
+  const section = useApp((state) => state.section)
+  const root = useApp((state) => state.root)
   const boot = useApp((state) => state.boot)
   const sidebarOpen = useApp((state) => state.sidebarOpen)
   const sidebarWidth = useApp((state) => state.sidebarWidth)
@@ -87,6 +92,9 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
   useEffect(() => {
     void boot()
   }, [boot])
+
+  // Chats and knowledge points belong to the open folder.
+  useEffect(() => void chatStore?.getState().reload(), [chatStore, root])
 
   // Files changed outside the app (vim, git, Finder) → refresh tree/content.
   useEffect(() => documents.watch(() => void store.getState().handleExternal()), [documents, store])
@@ -150,8 +158,8 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
             onReset={() => setSidebarWidth(240)}
           />
         )}
-        <MainPane />
-        {railOpen && (
+        {section === 'chat' ? <ChatView /> : <MainPane />}
+        {section === 'home' && railOpen && (
           <Splitter
             value={railWidth}
             min={280}
@@ -162,7 +170,7 @@ export function App({ shell }: { shell?: DesktopShell }): JSX.Element {
             onReset={() => setRailWidth(340)}
           />
         )}
-        <RightRail />
+        {section === 'home' && <RightRail />}
       </div>
       <SearchPalette />
       <SettingsDialog />

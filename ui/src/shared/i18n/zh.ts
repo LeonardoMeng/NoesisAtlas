@@ -12,6 +12,7 @@ export const zh = {
 
   'sidebar.search': '搜索或提问',
   'sidebar.home': '首页',
+  'sidebar.chat': '对话',
   'sidebar.private': '私人',
   'sidebar.empty': '工作区是空的，按 ⌘N 新建页面',
 
@@ -146,6 +147,25 @@ export const zh = {
   'editor.slash.mathHint': '公式块（$$…$$）',
   'editor.block.delete': '删除这个区块',
   'editor.block.cancel': '取消',
+
+  'chat.newChat': '新的对话',
+  'chat.recent': '最近',
+  'chat.noChats': '还没有对话',
+  'chat.points': '知识点',
+  'chat.addPoint': '添加知识点',
+  'chat.pointTitle': '例如：Query、Key 和 Value',
+  'chat.noPoints': '还没有。添加后才会记录 evidence。',
+  'chat.startTitle': '从哪里开始？',
+  'chat.placeholder': '提问或回答…',
+  'chat.send': '发送',
+  'chat.stop': '停止',
+  'chat.thinking': '思考中…',
+  'chat.stopped': '已停止，没说完的回答不会保存。',
+  'chat.failed': '这一轮出错了：{message}',
+  'chat.tool': '工具：{name}',
+  'chat.evidence': '已记录 evidence · {point} · {layer} · {outcome}',
+  'chat.noModel': '还没有配置模型。请设置 OPENAI_API_KEY 后重新启动应用。',
+  'chat.noWorkspace': '请先打开笔记文件夹，对话会和它存在一起。',
 
   'native.about': '关于 {name}',
   'native.hide': '隐藏',

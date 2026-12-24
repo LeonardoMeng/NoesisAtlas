@@ -3,16 +3,20 @@ import { resolve } from "node:path";
 import { keymapWithDefaults, type Keymap } from "@noesis/ui/shared/commands";
 import { DEFAULT_LOCALE, translate, type Locale } from "@noesis/ui/shared/i18n/index";
 import { IMAGE_SCHEME } from "../bridge";
+import { Chat } from "./chat";
 import { serveImage } from "./images";
 import { buildMenu } from "./menu";
-import { loadSettings, saveSettings } from "./settings";
+import { modelFromEnv } from "./model";
+import { deviceId, loadSettings, saveSettings } from "./settings";
 import { createMainWindow } from "./window";
 import { openWorkspace, type OpenWorkspace } from "./workspace";
 
 let window: BrowserWindow | null = null;
 let workspace: OpenWorkspace | null = null;
+let chat: Chat | null = null;
 let keymap: Keymap = keymapWithDefaults(null);
 let locale: Locale = DEFAULT_LOCALE;
+const model = modelFromEnv(process.env);
 
 function send(channel: string, value?: unknown): void {
   window?.webContents.send(channel, value);
@@ -33,8 +37,16 @@ function setWorkspace(path: string): boolean {
   if (!next) {
     return false;
   }
+  chat?.stop();
   workspace?.close();
   workspace = next;
+  chat = new Chat({
+    vault: next.vault,
+    notes: next.notes,
+    model,
+    deviceId: deviceId(),
+    onUpdate: (chatId, update) => send("chat:update", { chatId, update }),
+  });
   return true;
 }
 
@@ -73,13 +85,30 @@ function requireNotes(): OpenWorkspace["notes"] {
   return workspace.notes;
 }
 
-// There are no write channels: this version cannot change a note.
+function requireChat(): Chat {
+  if (!chat) {
+    throw new Error("No workspace is open");
+  }
+  return chat;
+}
+
+// No channel can change a note. Chat writes its own records, under `.noesis`.
 function registerIpc(): void {
   ipcMain.handle("workspace:current", () => workspace?.info ?? null);
   ipcMain.handle("workspace:choose", chooseWorkspace);
   ipcMain.handle("notes:list", () => requireNotes().list());
   ipcMain.handle("notes:read", (_event, relPath: string) => requireNotes().read(relPath));
   ipcMain.handle("notes:search", (_event, query: string) => requireNotes().search(query));
+
+  ipcMain.handle("chat:model", () => model?.name ?? null);
+  ipcMain.handle("chat:list", () => chat?.list() ?? []);
+  ipcMain.handle("chat:open", (_event, chatId: string) => requireChat().open(chatId));
+  ipcMain.handle("chat:send", (_event, chatId: string, text: string) =>
+    requireChat().send(chatId, text),
+  );
+  ipcMain.handle("chat:stop", () => chat?.stop());
+  ipcMain.handle("points:list", () => chat?.points() ?? []);
+  ipcMain.handle("points:create", (_event, title: string) => requireChat().createPoint(title));
 
   ipcMain.on("shell:keymap", (_event, next: Keymap) => {
     keymap = next;

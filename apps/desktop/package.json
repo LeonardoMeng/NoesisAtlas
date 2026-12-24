@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@noesis/core": "0.0.0",
+    "@noesis/llm": "0.0.0",
     "@noesis/ui": "0.0.0",
     "@noesis/vault": "0.0.0",
     "@vitejs/plugin-react": "^5.2.0",

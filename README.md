@@ -132,6 +132,7 @@ OPENAI_API_KEY=sk-... NOESIS_MODEL=gpt-4.1-mini npm run dev
 ```
 
 Without a key, the CLI falls back to `ScriptedModelProvider` and makes no network call.
+The desktop app reads the same variables. Without a key its Chat page is disabled; notes still open.
 In the REPL, `/exit` or Ctrl+D quits and Ctrl+C cancels the current turn. Session history
 is appended to `.noesis-vault/.noesis/users/me/sessions/default.jsonl` in the directory
 where npm was invoked, and loaded again on the next start. Override with

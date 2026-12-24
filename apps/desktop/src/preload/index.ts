@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { ChatUpdate } from "@noesis/ui/chat/client";
 import { readOnlyClient } from "@noesis/ui/read-only";
 import { imageUrl, type NoesisBridge } from "../bridge";
 
@@ -20,6 +21,21 @@ const bridge: NoesisBridge = {
     search: (query) => ipcRenderer.invoke("notes:search", query),
     imageUrl,
   }),
+  chat: {
+    model: () => ipcRenderer.invoke("chat:model"),
+    list: () => ipcRenderer.invoke("chat:list"),
+    open: (chatId) => ipcRenderer.invoke("chat:open", chatId),
+    send: (chatId, text) => ipcRenderer.invoke("chat:send", chatId, text),
+    stop: () => ipcRenderer.invoke("chat:stop"),
+    subscribe: (callback) =>
+      subscribe<{ chatId: string; update: ChatUpdate }>("chat:update", ({ chatId, update }) =>
+        callback(chatId, update),
+      ),
+    points: {
+      list: () => ipcRenderer.invoke("points:list"),
+      create: (title) => ipcRenderer.invoke("points:create", title),
+    },
+  },
   shell: {
     setKeymap: (keymap) => ipcRenderer.send("shell:keymap", keymap),
     setLocale: (locale) => ipcRenderer.send("shell:locale", locale),

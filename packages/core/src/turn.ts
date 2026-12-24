@@ -103,9 +103,9 @@ export async function* runTurn({
       return;
     }
 
+    // Every stored call needs a stored result, or the provider rejects the
+    // history from then on. So an abort skips the tools but not their results.
     for (const call of toolCalls) {
-      throwIfAborted(signal);
-
       yield {
         type: "tool_call_started",
         callId: call.id,
@@ -113,7 +113,9 @@ export async function* runTurn({
         arguments: call.arguments,
       };
 
-      const result = await executeTool(tools, call);
+      const result = signal?.aborted
+        ? { content: "Not run: the user stopped the turn", isError: true }
+        : await executeTool(tools, call);
       await appendEvent({
         type: "tool_result",
         toolCallId: call.id,
@@ -129,8 +131,6 @@ export async function* runTurn({
         content: result.content,
         isError: result.isError ?? false,
       };
-
-      throwIfAborted(signal);
     }
   }
 
