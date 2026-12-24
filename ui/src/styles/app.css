@@ -2506,8 +2506,39 @@ body.is-resizing {
   letter-spacing: -0.011em;
 }
 
+.chatview__turn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.chatview__turn--user {
+  align-items: flex-end;
+}
+
+.chatview__copy,
+.chatmd__codebar button {
+  padding: 1px 6px;
+  border-radius: var(--nb-radius-sm);
+  font-size: var(--nb-font-small);
+  color: var(--nb-color-text-muted);
+}
+
+.chatview__copy {
+  margin: 0 -6px;
+}
+
+.chatview__copy:hover,
+.chatmd__codebar button:hover {
+  background: var(--nb-color-hover);
+  color: var(--nb-color-text);
+}
+
 .chatview__msg {
   max-width: 85%;
+  cursor: text;
+  user-select: text;
   font-size: var(--nb-font-size);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -2515,15 +2546,18 @@ body.is-resizing {
 }
 
 .chatview__msg--user {
-  align-self: flex-end;
   padding: 10px 14px;
   border-radius: var(--nb-radius-md);
   background: var(--nb-color-bg-secondary);
   white-space: pre-wrap;
 }
 
+.chatview__msg--user .chatmd {
+  white-space: normal;
+}
+
 .chatview__msg--assistant {
-  align-self: stretch;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -2543,6 +2577,8 @@ body.is-resizing {
 }
 
 .chatview__tool pre {
+  cursor: text;
+  user-select: text;
   margin: 6px 0 0;
   max-height: 240px;
   overflow: auto;
@@ -2551,6 +2587,7 @@ body.is-resizing {
 }
 
 .chatview__notice.is-error {
+  user-select: text;
   color: var(--nb-color-danger);
 }
 
@@ -2609,7 +2646,7 @@ body.is-resizing {
 .chatmd p,
 .chatmd ul,
 .chatmd ol,
-.chatmd pre,
+.chatmd__code,
 .chatmd table,
 .chatmd blockquote,
 .chatmd .katex-display {
@@ -2647,16 +2684,33 @@ body.is-resizing {
   font-size: var(--nb-font-small);
 }
 
-.chatmd pre {
-  padding: 10px 12px;
-  overflow-x: auto;
+.chatmd__code {
   border-radius: var(--nb-radius-md);
   background: var(--nb-color-code-bg);
+}
+
+.chatmd__codebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 0 12px;
+  font-size: var(--nb-font-small);
+  color: var(--nb-color-text-muted);
+  user-select: none;
+}
+
+.chatmd pre {
+  margin: 0;
+  line-height: 1.5;
+  padding: 6px 12px 10px;
+  overflow-x: auto;
 }
 
 .chatmd pre code {
   padding: 0;
   background: transparent;
+  color: var(--nb-color-text);
+  line-height: 1.5;
   white-space: pre;
 }
 

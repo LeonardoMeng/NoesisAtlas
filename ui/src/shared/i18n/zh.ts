@@ -159,6 +159,8 @@ export const zh = {
   'chat.placeholder': '提问或回答…',
   'chat.send': '发送',
   'chat.stop': '停止',
+  'chat.copy': '复制',
+  'chat.copied': '已复制',
   'chat.thinking': '思考中…',
   'chat.stopped': '已停止，没说完的回答不会保存。',
   'chat.failed': '这一轮出错了：{message}',

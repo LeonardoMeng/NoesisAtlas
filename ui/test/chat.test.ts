@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import { createReplyRenderer } from '../src/chat/markdown'
+import { createMessageRenderer, inCodeBlock } from '../src/chat/markdown'
 import { createChatStore } from '../src/chat/store'
 import { createScriptedChat } from '../src/dev/scripted-chat'
 
-const render = createReplyRenderer((path) => path === 'Rust/Move semantics.md')
+const render = createMessageRenderer((path) => path === 'Rust/Move semantics.md', 'Copy')
 
 it('links notes that exist and nothing unsafe', () => {
   const link = '<a href="#" data-note="Rust/Move semantics.md">Moves</a>'
@@ -18,6 +18,26 @@ it('links notes that exist and nothing unsafe', () => {
 
 it('renders formulas', () => {
   expect(render('$x^2$')).toContain('class="katex"')
+})
+
+it('highlights code blocks and escapes what is in them', () => {
+  const html = render('```python\ndef f(x):\n    return "<b>"\n```')
+  expect(html).toContain('<span>python</span><button type="button" data-copy>Copy</button>')
+  expect(html).toContain('<span class="hljs-keyword">def</span>')
+  expect(html).toContain('&lt;b&gt;')
+  expect(render('```py\nimport os\n```')).toContain('hljs-keyword')
+  expect(render('```"><img>\n<img>\n```')).not.toContain('<img')
+  // A reply that is still streaming has no closing fence yet.
+  expect(render('```python\nimport os')).toContain('hljs-keyword')
+})
+
+it('knows when the text ends inside a code block', () => {
+  expect(inCodeBlock('```python')).toBe(true)
+  expect(inCodeBlock('Look:\n```python\nx = 1')).toBe(true)
+  expect(inCodeBlock('```python\nx = 1\n```')).toBe(false)
+  expect(inCodeBlock('````md\n```\n````')).toBe(false)
+  expect(inCodeBlock('```x``` inline')).toBe(false)
+  expect(inCodeBlock('plain')).toBe(false)
 })
 
 it('streams a reply, then shows the stored message once', async () => {

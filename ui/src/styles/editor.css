@@ -48,47 +48,47 @@
 
 /* ---------- syntax highlighting (highlight.js classes via lowlight) ---------- */
 
-.nb-editor pre .hljs-keyword,
-.nb-editor pre .hljs-built_in,
-.nb-editor pre .hljs-literal,
-.nb-editor pre .hljs-selector-tag {
+:is(.nb-editor, .chatmd) pre .hljs-keyword,
+:is(.nb-editor, .chatmd) pre .hljs-built_in,
+:is(.nb-editor, .chatmd) pre .hljs-literal,
+:is(.nb-editor, .chatmd) pre .hljs-selector-tag {
   color: var(--nb-color-syntax-keyword);
 }
 
-.nb-editor pre .hljs-string,
-.nb-editor pre .hljs-regexp,
-.nb-editor pre .hljs-symbol,
-.nb-editor pre .hljs-attr {
+:is(.nb-editor, .chatmd) pre .hljs-string,
+:is(.nb-editor, .chatmd) pre .hljs-regexp,
+:is(.nb-editor, .chatmd) pre .hljs-symbol,
+:is(.nb-editor, .chatmd) pre .hljs-attr {
   color: var(--nb-color-syntax-string);
 }
 
-.nb-editor pre .hljs-comment,
-.nb-editor pre .hljs-quote {
+:is(.nb-editor, .chatmd) pre .hljs-comment,
+:is(.nb-editor, .chatmd) pre .hljs-quote {
   color: var(--nb-color-syntax-comment);
   font-style: italic;
 }
 
-.nb-editor pre .hljs-number,
-.nb-editor pre .hljs-params {
+:is(.nb-editor, .chatmd) pre .hljs-number,
+:is(.nb-editor, .chatmd) pre .hljs-params {
   color: var(--nb-color-syntax-number);
 }
 
-.nb-editor pre .hljs-title,
-.nb-editor pre .hljs-title.function_,
-.nb-editor pre .hljs-name {
+:is(.nb-editor, .chatmd) pre .hljs-title,
+:is(.nb-editor, .chatmd) pre .hljs-title.function_,
+:is(.nb-editor, .chatmd) pre .hljs-name {
   color: var(--nb-color-syntax-function);
 }
 
-.nb-editor pre .hljs-type,
-.nb-editor pre .hljs-class .hljs-title,
-.nb-editor pre .hljs-title.class_,
-.nb-editor pre .hljs-variable.language_ {
+:is(.nb-editor, .chatmd) pre .hljs-type,
+:is(.nb-editor, .chatmd) pre .hljs-class .hljs-title,
+:is(.nb-editor, .chatmd) pre .hljs-title.class_,
+:is(.nb-editor, .chatmd) pre .hljs-variable.language_ {
   color: var(--nb-color-syntax-type);
 }
 
-.nb-editor pre .hljs-operator,
-.nb-editor pre .hljs-punctuation,
-.nb-editor pre .hljs-meta {
+:is(.nb-editor, .chatmd) pre .hljs-operator,
+:is(.nb-editor, .chatmd) pre .hljs-punctuation,
+:is(.nb-editor, .chatmd) pre .hljs-meta {
   color: var(--nb-color-syntax-operator);
 }
 

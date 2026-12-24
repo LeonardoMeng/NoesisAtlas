@@ -175,6 +175,8 @@ export const en = {
   'chat.placeholder': 'Ask or answer…',
   'chat.send': 'Send',
   'chat.stop': 'Stop',
+  'chat.copy': 'Copy',
+  'chat.copied': 'Copied',
   'chat.thinking': 'Thinking…',
   'chat.stopped': 'Stopped. The unfinished reply was not saved.',
   'chat.failed': 'This turn failed: {message}',

@@ -5,23 +5,60 @@ import { useT } from '../i18n'
 import { findPage } from '../notes'
 import { useApp } from '../store-context'
 import { useChat } from './context'
-import { createReplyRenderer } from './markdown'
+import { createMessageRenderer, inCodeBlock } from './markdown'
 
-const Reply = memo(function Reply({
+const COPIED_MS = 1500
+
+const Markdown = memo(function Markdown({
   text,
   render,
 }: {
   text: string
   render: (text: string) => string
 }): JSX.Element {
-  return (
-    <div
-      className="chatview__msg chatview__msg--assistant chatmd"
-      // Escaped and link-filtered by the renderer.
-      dangerouslySetInnerHTML={{ __html: render(text) }}
-    />
-  )
+  // Escaped and link-filtered by the renderer.
+  return <div className="chatmd" dangerouslySetInnerHTML={{ __html: render(text) }} />
 })
+
+function CopyButton({ text }: { text: string }): JSX.Element {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <button
+      className="chatview__copy"
+      type="button"
+      onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+    >
+      {t(copied ? 'chat.copied' : 'chat.copy')}
+    </button>
+  )
+}
+
+function Message({
+  from,
+  text,
+  render,
+}: {
+  from: 'user' | 'assistant'
+  text: string
+  render: (text: string) => string
+}): JSX.Element {
+  // What the learner types is shown as typed, unless it has a code block.
+  const markdown = from === 'assistant' || /^ {0,3}(```|~~~)/m.test(text)
+  return (
+    <div className={`chatview__turn chatview__turn--${from}`}>
+      <div className={`chatview__msg chatview__msg--${from}`}>
+        {markdown ? <Markdown text={text} render={render} /> : text}
+      </div>
+      <CopyButton text={text} />
+    </div>
+  )
+}
 
 type ToolResult = Extract<SessionEvent, { type: 'tool_result' }>
 
@@ -69,7 +106,7 @@ export function ChatView(): JSX.Element {
   /** Follow new text only while the reader is at the end. */
   const following = useRef(true)
 
-  const render = useMemo(() => createReplyRenderer((path) => findPage(pages, path) !== null), [pages])
+  const render = useMemo(() => createMessageRenderer((path) => findPage(pages, path) !== null, t('chat.copy')), [pages, t])
   const calls = useMemo(
     () =>
       new Map(
@@ -110,7 +147,17 @@ export function ChatView(): JSX.Element {
           following.current = log.scrollHeight - log.scrollTop - log.clientHeight < 40
         }}
         onClick={(event) => {
-          const link = (event.target as HTMLElement).closest<HTMLElement>('a[data-note]')
+          const target = event.target as HTMLElement
+          const copy = target.closest<HTMLElement>('button[data-copy]')
+          if (copy) {
+            const code = copy.closest('.chatmd__code')?.querySelector('code')?.textContent ?? ''
+            void navigator.clipboard.writeText(code).then(() => {
+              copy.textContent = t('chat.copied')
+              setTimeout(() => (copy.textContent = t('chat.copy')), COPIED_MS)
+            })
+            return
+          }
+          const link = target.closest<HTMLElement>('a[data-note]')
           if (!link?.dataset.note) return
           event.preventDefault()
           void openPage(link.dataset.note)
@@ -120,18 +167,14 @@ export function ChatView(): JSX.Element {
           {!started && <h1 className="chatview__start">{t('chat.startTitle')}</h1>}
           {events.map((event) => {
             if (event.type === 'user_message') {
-              return (
-                <div key={event.id} className="chatview__msg chatview__msg--user">
-                  {event.content}
-                </div>
-              )
+              return <Message key={event.id} from="user" text={event.content} render={render} />
             }
             if (event.type === 'tool_result') {
               return <ToolRow key={event.id} call={calls.get(event.toolCallId)} result={event} />
             }
-            return event.content && <Reply key={event.id} text={event.content} render={render} />
+            return event.content && <Message key={event.id} from="assistant" text={event.content} render={render} />
           })}
-          {partial && <Reply text={partial} render={render} />}
+          {partial && <Message from="assistant" text={partial} render={render} />}
           {busy && !partial && <div className="chatview__notice">{t('chat.thinking')}</div>}
           {interrupted?.status === 'stopped' && <div className="chatview__notice">{t('chat.stopped')}</div>}
           {interrupted?.status === 'failed' && (
@@ -162,6 +205,9 @@ export function ChatView(): JSX.Element {
             onKeyDown={(event) => {
               // Enter also confirms a word in a Chinese input method.
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+              // Inside an open ``` block, Enter starts the next line of code.
+              const { value, selectionStart } = event.currentTarget
+              if (inCodeBlock(value.slice(0, selectionStart))) return
               event.preventDefault()
               submit()
             }}
